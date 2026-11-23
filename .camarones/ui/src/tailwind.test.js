@@ -26,3 +26,12 @@ test('nothing is fetched from another host', () => {
 test('only the theme\'s colours exist as utilities', () => {
   expect(css).toMatch(/@theme\s*\{[^}]*--color-\*:\s*initial/)
 })
+test('every theme key is mapped to its variable', () => {
+  const block = css.match(/@theme inline\s*\{([^}]*)\}/)[1]
+  const keys = ['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground', 'primary',
+    'primary-foreground', 'secondary', 'secondary-foreground', 'muted', 'muted-foreground', 'accent', 'accent-foreground',
+    'destructive', 'border', 'input', 'ring', 'sidebar', 'sidebar-foreground', 'sidebar-primary',
+    'sidebar-primary-foreground', 'sidebar-accent', 'sidebar-accent-foreground', 'sidebar-border', 'sidebar-ring',
+    'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5']
+  for (const k of keys) expect(block, k).toContain(`--color-${k}: var(--${k});`)
+})
