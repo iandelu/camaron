@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { UI, camaronTheme, uiResolve } from '../../ui/vite.js'
 
 // The shrimp inlines the portal's favicon (`?raw`), which lives outside this root: the dev server may serve its folder.
@@ -14,7 +15,7 @@ const REACT = { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|sch
 
 export default defineConfig({
   base: './',
-  plugins: [react(), camaronTheme()],
+  plugins: [react(), tailwindcss(), camaronTheme()],
   resolve: uiResolve,
   build: { outDir: '../renderer-build', emptyOutDir: true, sourcemap: false,
     rolldownOptions: { output: { codeSplitting: { groups: [REACT] } } } },

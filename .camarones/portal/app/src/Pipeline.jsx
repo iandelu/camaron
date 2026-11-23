@@ -1,5 +1,5 @@
 import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
+import './pipeline-vendor.css'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Aviso, Button, Skeleton } from '@camaron/ui'

@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 // The app's own CSS takes every colour from the theme and keeps the focus ring of the shared kit (ui/src/ui.css).
@@ -268,4 +270,25 @@ test('the repo chip leaves a gap before its clear control', () => {
 test('presenting a review passes through the chat\'s grid and hides the panel', () => {
   expect(css).toMatch(/\.dk-docs:has\(\.dk-present\)\s*\{[^}]*display:\s*contents/)
   expect(css).toMatch(/\.dk:has\(\.dk-present\) \.dk-chat\s*\{[^}]*display:\s*none/)
+})
+
+// Tailwind's layers: index.css is the one stylesheet main.jsx imports; the legacy sheets sit in their own layer, the
+// libraries' sheets in the vendor layer, so a utility always beats them.
+const src = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf-8')
+
+test('index.css imports the Tailwind sheet first and every legacy sheet in the legacy layer', () => {
+  const imports = [...src('./index.css').matchAll(/@import\s+"([^"]+)"([^;]*);/g)].map((m) => [m[1], m[2].trim()])
+  expect(imports[0][0]).toMatch(/tailwind\.css$/)
+  expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./app.css', 'layer(legacy)']])
+})
+test.each(['./sections/canvas-vendor.css', './sections/terms-vendor.css'])('%s is one vendor import', (rel) => {
+  expect(src(rel).replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(/^@import "[^"]+\.css" layer\(vendor\);$/)
+})
+test('no module imports a stylesheet but index.css and the vendor wrappers', () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  for (const file of walk(root).filter((f) => /\.jsx?$/.test(f) && !/\.test\.jsx?$/.test(f)))
+    for (const [, spec] of readFileSync(file, 'utf-8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g))
+      expect(spec, file).toMatch(/^\.\/index\.css$|-vendor\.css$/)
 })

@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Brand, Breadcrumbs, Chip, Keys, SkipLink, TrustPill } from '@camaron/ui'
-import '@camaron/ui/ui.css'
 import Native from '../Native.jsx'
 import Palette from '../views/Palette.jsx'
 import DocsTree, { audience } from '../views/DocsTree.jsx'
@@ -13,8 +12,6 @@ import { t as tr } from '../i18n.js'
 import { resolve } from '../router.js'
 import { crumbs, locate, zonesFor } from '../zones.js'
 import { core } from '../core.js'
-import './shell.css'
-import '../views/views.css'
 
 // The portal's shell: header, the sidebar that stays, and the hash router (src/router.js) that picks the view.
 const TREE_VIEWS = ['docs', 'doc', 'new']          // the views with the docs tree (DocsTree) under the zones

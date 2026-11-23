@@ -9,7 +9,7 @@ const THEME = join(UI, 'theme')
 const TYPES = { '.css': 'text/css', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' }
 
 // resolve: the @camaron/ui alias, with React deduped so the kit's components use the app's own copy.
-export const uiResolve = { alias: { '@camaron/ui': join(UI, 'src') }, dedupe: ['react', 'react-dom'] }
+export const uiResolve = { alias: { '@camaron/ui': join(UI, 'src') }, dedupe: ['react', 'react-dom', 'radix-ui', 'lucide-react', 'class-variance-authority', 'clsx', 'tailwind-merge'] }
 
 export function camaronTheme() {
   let outDir

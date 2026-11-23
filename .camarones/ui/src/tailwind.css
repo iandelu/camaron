@@ -1,0 +1,43 @@
+/* Tailwind for both apps, with no global preflight while legacy CSS exists: the layers fix who wins (a utility beats
+   the legacy sheets, which beat nothing of the vendors'), and the reset reaches only the kit's parts. The theme
+   variables the keys below read are defined with the tokens (Task 2 of phase 0). */
+@layer theme, vendor, legacy, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+@source "./";
+@source "../../desktop/renderer/src";
+@source "../../portal/app/src";
+
+/* The theme's colours are the only colour utilities. */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-background foreground card card-foreground popover popover-foreground primary primary-foreground secondary secondary-foreground muted muted-foreground accent accent-foreground destructive border input ring sidebar sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-accent sidebar-accent-foreground sidebar-border sidebar-ring chart-1 chart-2 chart-3 chart-4 chart-5: var(--background foreground card card-foreground popover popover-foreground primary primary-foreground secondary secondary-foreground muted muted-foreground accent accent-foreground destructive border input ring sidebar sidebar-foreground sidebar-primary sidebar-primary-foreground sidebar-accent sidebar-accent-foreground sidebar-border sidebar-ring chart-1 chart-2 chart-3 chart-4 chart-5);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  :where([data-slot]) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] {
+    animation: none;
+    transition: none;
+  }
+}

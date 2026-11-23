@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 // The views take every colour from the theme (.camarones/ui/theme/tokens.css): a raw colour here would skip the dark
@@ -63,4 +65,26 @@ test('a disabled or pending button never lights up on hover nor presses in', () 
       expect(part, part).toContain(':not(:disabled, [aria-disabled="true"])')
   expect(css).toMatch(/button:disabled, button\[aria-disabled="true"\]\s*\{[^}]*opacity:\s*\.5/)
   expect(css).toMatch(/button\[aria-busy="true"\]\s*\{[^}]*opacity:\s*1[^}]*cursor:\s*progress/)
+})
+
+// Tailwind's layers: index.css is the one stylesheet main.jsx imports; the legacy sheets sit in their own layer, in
+// the order the browser got them before (the shell's and the views' first, as Shell.jsx was imported before main's).
+test('index.css imports the Tailwind sheet first and every legacy sheet in the legacy layer', () => {
+  const imports = [...readFileSync(new URL('./index.css', import.meta.url), 'utf-8').matchAll(/@import\s+"([^"]+)"([^;]*);/g)]
+    .map((m) => [m[1], m[2].trim()])
+  expect(imports[0][0]).toMatch(/tailwind\.css$/)
+  expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./shell/shell.css', 'layer(legacy)'],
+    ['./views/views.css', 'layer(legacy)'], ['./portal.css', 'layer(legacy)'], ['./styles.css', 'layer(legacy)']])
+})
+test('the pipeline\'s vendor wrapper is one vendor import', () => {
+  expect(readFileSync(new URL('./pipeline-vendor.css', import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '').trim())
+    .toMatch(/^@import "[^"]+\.css" layer\(vendor\);$/)
+})
+test('no module imports a stylesheet but index.css and the vendor wrapper', () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  for (const file of walk(root).filter((f) => /\.jsx?$/.test(f) && !/\.test\.jsx?$/.test(f)))
+    for (const [, spec] of readFileSync(file, 'utf-8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g))
+      expect(spec, file).toMatch(/^\.\/index\.css$|-vendor\.css$/)
 })

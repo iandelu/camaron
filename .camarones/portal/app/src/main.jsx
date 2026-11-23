@@ -2,8 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Shell from './shell/Shell.jsx'
 import { captureToken } from './token.js'
-import './portal.css'
-import './styles.css'
+import './index.css'
 
 // First: the machine token out of the address, before the router reads it.
 captureToken()
