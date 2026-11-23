@@ -337,13 +337,13 @@ dialog[open]::backdrop { animation: fade .18s var(--ease); }
 #zoomer-stage svg { display: block; max-width: none !important; }
 
 /* ---------- motion: views enter, lists settle in; nothing moves for decoration ---------- */
-.main > .page, .main > .arch, .main > .codemap, .main > .hero { animation: enter .28s var(--ease) both; }
-.cards > * { animation: enter .35s var(--ease) both; }
+.main > .page, .main > .arch, .main > .codemap, .main > .hero { animation: pt-enter .28s var(--ease) both; }
+.cards > * { animation: pt-enter .35s var(--ease) both; }
 .cards > :nth-child(2) { animation-delay: .03s; } .cards > :nth-child(3) { animation-delay: .06s; }
 .cards > :nth-child(4) { animation-delay: .09s; } .cards > :nth-child(5) { animation-delay: .12s; }
 .cards > :nth-child(6) { animation-delay: .15s; } .cards > :nth-child(n+7) { animation-delay: .18s; }
-.toast { animation: enter .2s var(--ease) both; }
-@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.toast { animation: pt-enter .2s var(--ease) both; }
+@keyframes pt-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
@@ -391,7 +391,7 @@ body.native-mode #main, body.native-mode #tree, body.native-mode #side-head { di
 .dv-tablist { display: flex; gap: .25rem; padding: .35rem; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
 .dv-tablist button { background: transparent; color: var(--muted); border-color: transparent; font-size: .86rem; padding: .3rem .8rem; }
 .dv-tablist button.on { background: var(--raise); color: var(--ink); border-color: var(--line); }
-.dv-tab { padding: 1rem 1.1rem .1rem; animation: enter .2s var(--ease) both; }
+.dv-tab { padding: 1rem 1.1rem .1rem; animation: pt-enter .2s var(--ease) both; }
 .dv-steps ol { counter-reset: step; list-style: none; padding-left: 0; }
 .dv-steps ol > li { counter-increment: step; position: relative; padding: .1rem 0 .9rem 2.6rem; border-left: 1px solid var(--line);
                     margin-left: .9rem; }

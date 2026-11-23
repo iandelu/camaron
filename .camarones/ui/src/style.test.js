@@ -84,3 +84,12 @@ test('the sparkline keeps thin marks however wide its tile is', () => {
   for (const cls of ['cu-spark-line', 'cu-spark-axis'])
     expect(css, cls).toMatch(new RegExp(`\\.${cls}\\s*\\{[^}]*vector-effect:\\s*non-scaling-stroke`))
 })
+
+// Keyframe names are global: Tailwind's theme and tw-animate-css define these, and an unlayered one beats a legacy one.
+test('no legacy keyframes carry a name Tailwind defines', () => {
+  const taken = ['spin', 'ping', 'pulse', 'bounce', 'enter', 'exit', 'accordion-down', 'accordion-up', 'collapsible-down', 'collapsible-up', 'caret-blink']
+  for (const rel of ['./ui.css']) {
+    const css = readFileSync(new URL(rel, import.meta.url), 'utf-8')
+    for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) expect(taken, `${rel} ${name}`).not.toContain(name)
+  }
+})

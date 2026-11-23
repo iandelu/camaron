@@ -273,7 +273,7 @@ test('presenting a review passes through the chat\'s grid and hides the panel', 
 })
 
 // Tailwind's layers: index.css is the one stylesheet main.jsx imports; the legacy sheets sit in their own layer, the
-// libraries' sheets in the vendor layer, so a utility always beats them.
+// libraries' sheets in that layer too, so specificity and order decide as before, so a utility always beats them.
 const src = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf-8')
 
 test('index.css imports the Tailwind sheet first and every legacy sheet in the legacy layer', () => {
@@ -281,8 +281,8 @@ test('index.css imports the Tailwind sheet first and every legacy sheet in the l
   expect(imports[0][0]).toMatch(/tailwind\.css$/)
   expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./app.css', 'layer(legacy)']])
 })
-test.each(['./sections/canvas-vendor.css', './sections/terms-vendor.css'])('%s is one vendor import', (rel) => {
-  expect(src(rel).replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(/^@import "[^"]+\.css" layer\(vendor\);$/)
+test.each(['./sections/canvas-vendor.css', './sections/terms-vendor.css'])('%s is one import in the legacy layer', (rel) => {
+  expect(src(rel).replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(/^@import "[^"]+\.css" layer\(legacy\);$/)
 })
 test('no module imports a stylesheet but index.css and the vendor wrappers', () => {
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -291,4 +291,13 @@ test('no module imports a stylesheet but index.css and the vendor wrappers', () 
   for (const file of walk(root).filter((f) => /\.jsx?$/.test(f) && !/\.test\.jsx?$/.test(f)))
     for (const [, spec] of readFileSync(file, 'utf-8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g))
       expect(spec, file).toMatch(/^\.\/index\.css$|-vendor\.css$/)
+})
+
+// Keyframe names are global: Tailwind's theme and tw-animate-css define these, and an unlayered one beats a legacy one.
+test('no legacy keyframes carry a name Tailwind defines', () => {
+  const taken = ['spin', 'ping', 'pulse', 'bounce', 'enter', 'exit', 'accordion-down', 'accordion-up', 'collapsible-down', 'collapsible-up', 'caret-blink']
+  for (const rel of ['./app.css']) {
+    const css = readFileSync(new URL(rel, import.meta.url), 'utf-8')
+    for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) expect(taken, `${rel} ${name}`).not.toContain(name)
+  }
 })

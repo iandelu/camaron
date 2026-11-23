@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 const css = readFileSync(new URL('./tailwind.css', import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 test('the cascade order is fixed in one statement', () => {
-  expect(css).toMatch(/@layer theme, vendor, legacy, base, components, utilities;/)
+  expect(css).toMatch(/@layer theme, legacy, base, components, utilities;/)
 })
 test('no global preflight while legacy CSS exists', () => {
   expect(css).not.toMatch(/preflight/)

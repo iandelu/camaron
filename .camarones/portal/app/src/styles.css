@@ -4,7 +4,7 @@
 #native { --fg: var(--ink); --good: var(--ok); --bad: var(--danger); min-width: 0; padding: 2.25rem 3rem 6rem; }
 #native h1 { font: 600 2.6rem/1 var(--font-impact); letter-spacing: -.01em; margin: 0 0 .6rem; }
 #native .lede, #native .muted { color: var(--muted); }
-#native .view { animation: enter .28s var(--ease) both; }
+#native .view { animation: pt-enter .28s var(--ease) both; }
 @media (max-width: 900px) { #native { padding: 1.25rem 16px 4rem; } }
 
 /* Pipeline */
@@ -23,11 +23,11 @@
 #native .card-id { font: 12px/1.3 var(--mono); overflow-wrap: anywhere; }
 #native .node-meta, #native .card-meta { color: var(--muted); font-size: 12px; }
 #native .s-done { border-color: var(--fg); }
-#native .s-doing { border-color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); animation: pulse 1.6s ease-in-out infinite; }
+#native .s-doing { border-color: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); animation: pt-pulse 1.6s ease-in-out infinite; }
 #native .s-blocked { border-color: var(--warn); }
 #native .s-blocked.awaiting { border-style: dashed; }
 #native .s-dropped { opacity: .45; text-decoration: line-through; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 10%, transparent); } }
+@keyframes pt-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 10%, transparent); } }
 #native .board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 12px; margin-top: 20px; overflow-x: auto; }
 #native .col { min-width: 0; }
 #native .col-head { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
@@ -38,7 +38,7 @@
 #native .unit .card-meta { display: block; margin-top: 2px; }
 #native .drawer { position: fixed; top: var(--top); right: 0; bottom: 0; width: min(440px, 100vw); background: var(--bg);
                   border-left: 1px solid var(--line); padding: 24px; overflow-y: auto; z-index: 30; box-shadow: var(--shadow);
-                  animation: enter .2s var(--ease) both; }
+                  animation: pt-enter .2s var(--ease) both; }
 #native .drawer h2 { font: 600 15px/1.3 var(--mono); margin: 0 32px 4px 0; overflow-wrap: anywhere; }
 #native .drawer h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 20px 0 8px; }
 #native .drawer dl { margin: 16px 0 0; }
@@ -60,7 +60,7 @@
 #native .turn { margin-bottom: 2.25rem; }
 #native .turn .q { font-weight: 600; font-size: 1.1rem; margin-bottom: .75rem; }
 #native .cited { border: 1px solid var(--line); border-radius: var(--consola-radio-tarjeta); padding: .9rem 1.1rem; margin-bottom: .8rem; background: var(--raise);
-                 animation: enter .3s var(--ease) both; }
+                 animation: pt-enter .3s var(--ease) both; }
 #native .cited-head { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; margin-bottom: .4rem; font-size: .88rem; }
 #native .cited-head a { font: 600 .82rem var(--mono); }
 #native .cited .doc { font-size: .95rem; }
