@@ -486,8 +486,16 @@ bundled, nothing leaves the machine, licences allow internal use.
   kit's own parts stands in for it (every part of a kit component carries `data-slot`), in a layer above the legacy
   one, so the portal's element rules (`button`, `a`, `input`, `select`: every bare button is a black pill today) do
   not reach kit parts. Phase 4 deletes the legacy sheets and takes the global reset.
-- Third-party sheets (xyflow, xterm) go into their own layer below the legacy one, so the app's overrides of them
-  keep winning. The layer order is `theme, vendor, legacy, base, components, utilities`.
+- Third-party sheets (xyflow, xterm) go into the **same** `legacy` layer, in the order they load today: inside one
+  layer, specificity and order decide exactly as before. A layer of their own below it was tried in phase 0 and
+  broke the portal (its element rule for `button` then beat xyflow's class rules, and the canvas's handles lost
+  their pointer events). The layer order is `theme, legacy, base, components, utilities`.
+- Keyframe names are global, and Tailwind's (`spin`, `ping`, `pulse`, `bounce`) and `tw-animate-css`'s (`enter`,
+  `exit`, `accordion-*`, `collapsible-*`, `caret-blink`) win over a layered sheet's: a legacy keyframe with one of
+  those names is renamed (the portal's `enter` and `pulse` become `pt-enter` and `pt-pulse`) and a test keeps the
+  names apart.
+- Tailwind generates a utility for any bare word in the sources that is a utility's name (`grid`, `table`,
+  `hidden`, `outline`, `running`…), above the legacy layer: a test keeps legacy class names away from those words.
 - The rebuilt kit components keep their `cu-*` class names as hooks without styles of their own until phase 4: 31
   legacy rules and 168 test assertions name them.
 - A phase deletes the legacy rules of the screens it redesigns. After phase 4 what remains by hand is: `tokens.css`,

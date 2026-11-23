@@ -55,6 +55,23 @@ All paths below are relative to `.camarones/` unless they start with `docs/`, `t
 5. **A machine with no network**: the built CSS and JS reference nothing outside the build. Pinned in Task 1 (no
    `http` URL in the kit's CSS) and by the existing `test_nothing_outside_the_build`.
 
+## Amendments during execution (2026-11-23)
+
+Found by comparing 70 screens of the old and the new build side by side after Task 1. Where a task's text below
+says otherwise, these win.
+
+- **No `vendor` layer.** The xyflow and xterm wrappers import into `layer(legacy)`, and the order is
+  `theme, legacy, base, components, utilities`. With a layer of their own below `legacy`, the portal's element rule
+  for `button` beat xyflow's class rules (the pipeline's zoom buttons turned black) and the canvas's handles lost
+  their pointer events.
+- **Legacy keyframes never share a name with Tailwind's or `tw-animate-css`'s** (`spin`, `ping`, `pulse`, `bounce`,
+  `enter`, `exit`, `accordion-down`, `accordion-up`, `collapsible-down`, `collapsible-up`, `caret-blink`): the
+  portal's `enter` and `pulse` become `pt-enter` and `pt-pulse`, and a test keeps the names apart.
+- **Legacy class names never equal a bare-word utility** (`grid`, `table`, `hidden`, `outline`, `running`…): Task 3
+  adds the test, with `sr-only` and `running` allowed and why.
+- The push and the Linux-CI comparison (Task 1, step 9) happen once, after Task 5. The screenshot comparisons are
+  run by the controller after each task that changes the look, old build against new on the same day and machine.
+
 ---
 
 ### Task 1: Tailwind in both builds, with the cascade fixed
