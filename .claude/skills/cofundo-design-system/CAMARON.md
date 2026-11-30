@@ -49,7 +49,10 @@ for the portal.
 Colour: grey and one data hue (`--series`, violet) for what is fine; amber only for what needs the person; red only
 for what is broken or dangerous; green only for a confirmed-good chip and check marks. A state colour always sits
 beside its word or icon. Primary is the ink; the focus ring and selection are `--color-acento-texto`. Motion is
-`transform` and `opacity` only, with the theme's easings, and nothing under `prefers-reduced-motion`.
+`transform` and `opacity` only, with the theme's easings, and nothing under `prefers-reduced-motion`. One animation
+still breaks that rule today: the desktop Libraries scan's tick (`dk-tick-draw` in `desktop/renderer/src/app.css`),
+whose check draws itself with `stroke-dashoffset`; it rests drawn, stands still under `prefers-reduced-motion`, and
+goes when that screen is redesigned.
 
 1. **First glance**: design what is read in three seconds without hovering.
 2. **Monitor**: overview, what needs attention, a closer look, act. The action is one click from the problem.

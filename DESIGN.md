@@ -47,6 +47,11 @@ typography:
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
+  meta:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1
   label:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "0.6875rem"
@@ -70,19 +75,19 @@ components:
   button-primary:
     backgroundColor: "{colors.printers-ink}"
     textColor: "{colors.paper-raised}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.meta}"
     rounded: "{rounded.control}"
     padding: "0 12px"
     height: "32px"
   button-secondary:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.printers-ink}"
-    typography: "{typography.body-sm}"
+    typography: "{typography.meta}"
     rounded: "{rounded.control}"
     padding: "0 12px"
     height: "32px"
   button-secondary-hover:
-    backgroundColor: "{colors.warm-paper}"
+    backgroundColor: "{colors.paper-soft}"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink-soft}"
@@ -100,7 +105,7 @@ components:
     padding: "0 10px"
     height: "28px"
   input:
-    backgroundColor: "{colors.warm-paper}"
+    backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.printers-ink}"
     typography: "{typography.body-sm}"
     rounded: "{rounded.control}"
@@ -148,7 +153,7 @@ mode and a solid paper block in dark mode.
 Colour speaks only about state. Green, amber and red appear next to the word they qualify (confirmed, stale, failed),
 and the one chromatic voice outside state is Signal Violet: links, the focus ring and informational labels. The aurora
 colours are weather, not ink: soft radial washes behind the Home hero and an amber glow while something is running.
-Motion happens only when something changes, with transform and opacity alone.
+Motion happens only when something changes, with transform and opacity alone (one exception: the Libraries scan's tick, see `CAMARON.md`).
 
 Big Shoulders, a condensed impact face, carries the wordmark and page titles; Inter carries everything people read
 and operate. The look started from Cofundo's visual language, adapted for Camarón in
@@ -229,7 +234,7 @@ every page title feel like a label on a drawer; Inter keeps the dense console le
 - **Title** (600, 1.45rem, 1.3, −0.025em): section headings inside a doc page, with a rule above them. Doc h3 is
   1.15rem, h4 1rem.
 - **Body** (400, 1.0625rem, 1.6): portal reading text, in a 48rem column (64rem for wide pages).
-- **Body small** (400, 0.9375rem, 1.5): the desktop app's base size, buttons, fields and the tabs of a board.
+- **Body small** (400, 0.9375rem, 1.5): the desktop app's base size, fields and the tabs of a board.
 - **Label** (600, 0.6875rem, 0.08em, uppercase): eyebrows, the group titles of the docs tree and the outline.
 - **Mono** (500, 0.8125rem): figures, versions, file paths, commands, keyboard keys.
 - **Wordmark** (700, 1.45rem): «camarón», lowercase, with the project name stacked under it in label size and Ink Dim.
@@ -365,7 +370,7 @@ stands still.
 - **Do** use the one focus ring: 2px solid Signal Violet, 2px offset.
 - **Do** keep corners at 6px (small parts), 8px (controls) and 12px (cards, dialogs).
 - **Do** give every control at least a 24px target; default buttons and fields are 32px.
-- **Do** move only `transform` and `opacity`, with `--ease-out-soft` and 200 / 400 / 800ms, and stand still under
+- **Do** move only `transform` and `opacity` (the Libraries tick is the one exception), with `--ease-out-soft` and 200 / 400 / 800ms, and stand still under
   `prefers-reduced-motion`.
 - **Do** serve fonts from `.camarones/ui/theme/fonts/` and nothing from a CDN.
 
