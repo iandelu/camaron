@@ -4,7 +4,7 @@
 // Their bodies hold frames or descriptors, not rules.
 const OPAQUE = /^@(?:-webkit-)?(?:keyframes|font-face|property|counter-style|page|font-feature-values|position-try)\b/
 const ESC = String.raw`\\[0-9a-fA-F]{1,6}\s?|\\[^\n\r\f0-9a-fA-F]`
-const CLASS = new RegExp(String.raw`\.(-{0,2}(?:[_a-zA-Z -￿]|${ESC})(?:[\w -￿-]|${ESC})*)`, 'g')
+const CLASS = new RegExp(String.raw`\.(-{0,2}(?:[_a-zA-Z\u00a0-\uffff]|${ESC})(?:[\w\u00a0-\uffff-]|${ESC})*)`, 'g')
 
 const unescape = (name) => name.replace(/\\([0-9a-fA-F]{1,6})\s?|\\(.)/g,
   (_, hex, char) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : char))
