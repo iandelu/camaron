@@ -1,7 +1,7 @@
 /* Tailwind for both apps, with no global preflight while legacy CSS exists: the layers fix who wins (a utility beats
    the legacy sheets), the libraries' own sheets share the legacy layer so specificity and order decide among them as
-   before, and the reset reaches only the kit's parts. The theme variables the keys below read are defined with the
-   tokens (Task 2 of phase 0). */
+   before, and the reset reaches only the kit's parts. The theme variables the keys below read are defined in
+   theme/tokens.css. */
 @layer theme, legacy, base, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme);

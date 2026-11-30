@@ -39,7 +39,9 @@ for the portal.
   icon. The old rule (no icon system, with seven approved exceptions) is gone: the five
   inline-SVG ones (the start screen, the first-run wizard, the freshness icons, the Libraries tick, the Docs place's
   icons) are no longer exceptions: new work uses `ICONS`, and each screen swaps its drawing when it is
-  redesigned. The other two stay as they were: the shrimp (`Shrimp`, the favicon's own markup, never a
+  redesigned. The desktop app still has its own hand-drawn set (`desktop/renderer/src/icons.jsx`: its own `Icon`,
+  twelve shapes, stroke 1.6). It is one more old drawing that goes screen by screen; new work imports the kit's
+  `Icon`. The other two stay as they were: the shrimp (`Shrimp`, the favicon's own markup, never a
   second drawing; it moves with `transform` and `opacity` only and stands still under `prefers-reduced-motion`) and
   the skills' emoji in Settings › Skills (`lib/skills_catalog.yaml`, beside the skill's name, never in place of a
   word).

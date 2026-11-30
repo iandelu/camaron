@@ -9,6 +9,7 @@ colors:
   ink-soft: "#4a4a4a"
   ink-dim: "#6b6b6b"
   rule: "rgba(10, 10, 10, 0.08)"
+  rule-strong: "rgba(10, 10, 10, 0.15)"
   signal-violet: "#6d28d9"
   state-good: "#166534"
   state-warn: "#92400e"
@@ -153,7 +154,8 @@ mode and a solid paper block in dark mode.
 Colour speaks only about state. Green, amber and red appear next to the word they qualify (confirmed, stale, failed),
 and the one chromatic voice outside state is Signal Violet: links, the focus ring and informational labels. The aurora
 colours are weather, not ink: soft radial washes behind the Home hero and an amber glow while something is running.
-Motion happens only when something changes, with transform and opacity alone (one exception: the Libraries scan's tick, see `CAMARON.md`).
+Motion happens only when something changes, with transform and opacity alone (one exception: the Libraries scan's
+tick, see `CAMARON.md`).
 
 Big Shoulders, a condensed impact face, carries the wordmark and page titles; Inter carries everything people read
 and operate. The look started from Cofundo's visual language, adapted for Camarón in
@@ -166,7 +168,8 @@ and operate. The look started from Cofundo's visual language, adapted for Camar�
 - Rounded corners in three steps: 6px, 8px, 12px. Nothing rounder, no pills.
 - Flat at rest (cards carry one hairline shadow); real shadows only for what floats.
 - State colour always beside its word; text at 4.5:1 in both themes.
-- One icon set: lucide through the kit's `Icon` and `ICONS`, one icon per concept; the shrimp and the skills' emoji stay.
+- One icon set: lucide through the kit's `Icon` and `ICONS`, one icon per concept; the shrimp and the skills' emoji
+  stay.
 - Fonts self-hosted, no third-party requests.
 
 ## Colors
@@ -175,7 +178,8 @@ A monochrome ink system with one violet signal, three state colours and a five-c
 
 ### Primary
 
-- **Printer's Ink** (`printers-ink`): the primary (`--color-primario`) and the main text colour. Fills primary buttons, the selected project
+- **Printer's Ink** (`printers-ink`): the primary (`--color-primario`) and the main text colour. Fills primary buttons,
+  the selected project
   in the desktop rail and the active marker of the docs tree. In dark mode it flips to paper (`#f2f1ec`) and its
   partner `--color-sobre-primario` flips to `#121211`.
 - **Signal Violet** (`signal-violet`): links, the one focus ring, informational chips and labels, number highlighting
@@ -191,12 +195,14 @@ A monochrome ink system with one violet signal, three state colours and a five-c
 
 ### Neutral
 
-- **Warm Paper** (`warm-paper`): the canvas of both apps, and the field background. Dark: `#121211`.
-- **Paper Raised** (`paper-raised`): cards, secondary buttons, the active desktop nav item. Dark: `#1b1b19`.
+- **Warm Paper** (`warm-paper`): the canvas of both apps. Dark: `#121211`.
+- **Paper Raised** (`paper-raised`): cards, fields, secondary buttons, the active desktop nav item. Dark: `#1b1b19`.
 - **Paper Soft** (`paper-soft`, `--color-suave`): chips, trust pills and the hover fill of buttons. Dark: `#242422`.
 - **Ink Soft** (`ink-soft`): secondary text, ghost buttons, chip text. Dark: `#c4c3bd`.
 - **Ink Dim** (`ink-dim`): meta, breadcrumbs, table headers, kbd, the draft state. Dark: `#9a9993`.
-- **Rule** (`rule`): every border and divider, 1px. Dark: `rgba(242, 241, 236, 0.1)`.
+- **Rule** (`rule`, `--border`): hairline borders and dividers, 1px. Dark: `rgba(242, 241, 236, 0.1)`.
+- **Strong Rule** (`rule-strong`, `--input`): the 1px border of fields and secondary buttons, and the dashed border of
+  the draft trust pill and empty states. Dark: `rgba(242, 241, 236, 0.17)`.
 - The portal mixes one more tone from these, the panel (`color-mix(in oklch, ink 5%, canvas)`), for hovered and
   selected rows in the docs tree.
 
@@ -263,7 +269,8 @@ bar. It narrows at 68rem and 900px.
 
 ## Elevation & Depth
 
-Flat by default (cards carry one hairline). Depth comes from tonal layering (Warm Paper → Paper Raised → the panel tint) and 1px Rule borders.
+Flat by default (cards carry one hairline). Depth comes from tonal layering (Warm Paper → Paper Raised → the panel
+tint) and 1px Rule borders.
 Shadows exist only for things that float over the page: menus and the command palette, hovered floating cards,
 modals. State is drawn with inset strokes rather than lift: a 3px inset rail in a state colour on a vulnerable library
 row or a stale wiki, an inset 1px ring on the active nav item.
@@ -277,7 +284,8 @@ row or a stale wiki, an inset 1px ring on the active nav item.
 
 ### Named Rules
 
-**The Space-Before-Shadow Rule.** Resting surfaces cast no more than the card's hairline. If two areas need separating, use space or a
+**The Space-Before-Shadow Rule.** Resting surfaces cast no more than the card's hairline. If two areas need separating,
+use space or a
 1px rule first.
 
 ## Shapes
@@ -285,7 +293,8 @@ row or a stale wiki, an inset 1px ring on the active nav item.
 Softly rounded, never pills. Three radii carry the whole system: 6px for small parts (chips, trust pills, kbd, nav
 items, inline code), 8px for controls (buttons, fields, notices, the project tiles), 12px for cards, empty states and
 dialogs. `tokens.test.js` pins the six radius tokens to 12, 8, 6, 12, 8 and 6px; the token named `--radius-pildora`
-keeps its name for old rules but holds 6px. Circles appear only as status dots. Borders are 1px Rule; a dashed border means "empty" or "draft" (empty states, the draft trust pill, the
+keeps its name for old rules but holds 6px. Circles appear only as status dots. Borders are 1px Rule (Strong Rule on
+fields and secondary buttons); a dashed border means "empty" or "draft" (empty states, the draft trust pill, the
 add-project tile).
 
 Known drift: a few legacy portal rules in `portal/app/src/portal.css` still draw 99px pills (`.pill`, `.count`,
@@ -302,8 +311,9 @@ response the portal's buttons have.
 ### Buttons
 
 - **Shape:** 8px corners, 32px tall; small variant 28px.
-- **Primary:** solid Printer's Ink with Paper Raised text, 0 12px padding (0 10px small), meta size 500. Hover drops to 88% opacity.
-- **Secondary (default):** Paper Raised with a 1px Rule border and ink text; hover shifts to Paper Soft.
+- **Primary:** solid Printer's Ink with Paper Raised text, 0 12px padding (0 10px small), meta size 500. Hover drops to
+  90% opacity.
+- **Secondary (default):** Paper Raised with a 1px Strong Rule border and ink text; hover shifts to Paper Soft.
 - **Ghost:** transparent, Ink Soft text, no border.
 - **Danger:** transparent with a `currentColor` border in State Bad.
 - **Focus / Disabled / Busy:** the shared 2px Signal Violet ring at 2px offset; disabled at 50% opacity with a
@@ -340,12 +350,15 @@ response the portal's buttons have.
 - **Portal docs tree:** muted links that turn ink on hover; the current page gets the panel tint, weight 600 and a 2px
   ink bar on its left edge. Each page shows its trust dot (filled green confirmed, filled amber needs reconfirmation,
   hollow outline draft).
-- **Breadcrumbs** head every view in both apps, meta size in Ink Dim with a chevron icon between steps, the current page in ink at weight 500.
+- **Breadcrumbs** head every view in both apps, meta size in Ink Dim with a chevron icon between steps, the current
+  page in ink at weight 500.
 
 ### Trust Pill (signature)
 
-The page header's trust state, the product's core promise made visible. Built like a chip (22px, 6px corners). Confirmed: State Good text on a 10% green tint. Draft: Ink Dim text on no fill
-with a dashed border. Needs reconfirmation: State Warn text on a 10% amber tint. Freshness icons (fresh, changed, missing, unchecked) sit beside it, always next to their
+The page header's trust state, the product's core promise made visible. Built like a chip (22px, 24px as a link; 6px
+corners). Confirmed: State Good text on a 10% green tint. Draft: Ink Dim text on no fill with a dashed border. Needs
+reconfirmation: State Warn text on a 10% amber tint. Freshness icons (fresh, changed, missing, unchecked) sit beside
+it, always next to their
 word.
 
 ### Health Tile (signature)
@@ -370,7 +383,8 @@ stands still.
 - **Do** use the one focus ring: 2px solid Signal Violet, 2px offset.
 - **Do** keep corners at 6px (small parts), 8px (controls) and 12px (cards, dialogs).
 - **Do** give every control at least a 24px target; default buttons and fields are 32px.
-- **Do** move only `transform` and `opacity` (the Libraries tick is the one exception), with `--ease-out-soft` and 200 / 400 / 800ms, and stand still under
+- **Do** move only `transform` and `opacity` (the Libraries tick is the one exception), with `--ease-out-soft` and
+  200 / 400 / 800ms, and stand still under
   `prefers-reduced-motion`.
 - **Do** serve fonts from `.camarones/ui/theme/fonts/` and nothing from a CDN.
 
