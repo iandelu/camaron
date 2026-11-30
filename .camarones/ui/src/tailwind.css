@@ -12,6 +12,8 @@
    carries no class that only the other app or a test names. */
 @source "./";
 @source not "./**/*.test.*";
+/* xterm's scrollbar names these classes, in the legacy layer, where a utility of the same name would beat it. */
+@source not inline("visible invisible");
 
 /* The theme's colours are the only colour utilities. */
 @theme {

@@ -139,7 +139,7 @@ const BARE_UTILITIES = ['absolute', 'relative', 'fixed', 'static', 'sticky', 'bl
   'transition', 'transform', 'resize', 'grow', 'shrink', 'isolate', 'ordinal', 'antialiased', 'paused', 'running']
 
 test('no class of the kit equals a bare-word Tailwind utility', () => {
-  const allowed = ['sr-only']
+  const allowed = ['sr-only']    // the kit's own .sr-only and the utility say the same
   const css = read('ui.css')
   const selectors = [...css.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1])
   expect(selectors.filter((c) => BARE_UTILITIES.includes(c) && !allowed.includes(c))).toEqual([])

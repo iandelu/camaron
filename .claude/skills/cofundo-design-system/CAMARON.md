@@ -98,7 +98,9 @@ it is), dialogs that ask for a decision, the chat, the Guide. One word per conce
 - **Legacy CSS lives in the `legacy` cascade layer until phase 4.** Both apps import `@camaron/ui/tailwind.css`
   first (it fixes the order `theme, legacy, base, components, utilities`) and every old sheet, the libraries' own
   (xyflow, xterm) included, with `layer(legacy)`. A legacy keyframe or class name never shares a name with Tailwind's
-  or `tw-animate-css`'s (`spin`, `pulse`, `enter`, `grid`, `table`, `hidden`…): a test guards it. The `cu-*` rules in
-  `ui.css` keep styling the kit's base components; a screen being redesigned uses shadcn's components instead.
+  or `tw-animate-css`'s (`spin`, `pulse`, `enter`, `grid`, `table`, `hidden`…): a test guards it. `visible` and
+  `invisible` are not available as utilities while xterm's sheet is in the tree; each app's build test is the guard.
+  The `cu-*` rules in `ui.css` keep styling the kit's base components; a screen being redesigned uses shadcn's
+  components instead.
 - **Names**: shadcn's `--accent` is its soft hover fill; the kit's high-contrast ink is `--color-primario` (the text
   on it, `--color-sobre-primario`).
