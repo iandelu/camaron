@@ -119,7 +119,13 @@ test('the thirteen components carry no data-slot', () => {
   expect(read('components.jsx')).not.toContain('data-slot')
 })
 
-test.each(['components/ui/tooltip.jsx', 'hint.jsx', 'icons.jsx'])('%s takes colours from the theme keys only', (f) => {
+// shadcn's sources ship dark: and outline-none: every component added to components/ui/ is read, not a list of names.
+const shadcn = readdirSync(new URL('components/ui/', dir)).filter((f) => f.endsWith('.jsx') && !f.includes('.test.'))
+  .map((f) => `components/ui/${f}`)
+
+test('shadcn\'s components are found where they live', () => expect(shadcn).toContain('components/ui/tooltip.jsx'))
+
+test.each([...shadcn, 'hint.jsx', 'icons.jsx'])('%s takes colours from the theme keys only', (f) => {
   const src = read(f)
   expect(src).not.toMatch(/dark:/)
   expect(src.match(/#[0-9a-f]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d|-\[#/gi) ?? []).toEqual([])
