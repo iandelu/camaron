@@ -25,13 +25,14 @@ for the portal.
 - **Density**: the portal is a console. Base type 14px, 13px in dense tables and second lines, 28px figures, 20px
   page titles, regular and medium weights (semibold only for titles and figures). Big Shoulders stays in the
   wordmark and in the presentation mode below; it leaves page titles. Display sizes (`--text-display-*`) are for the
-  Home hero only.
+  Home hero only. This is the scale a redesigned screen takes; a screen not yet redesigned keeps the old one (15px
+  body, Big Shoulders titles) until its phase. The kit's own components already use 13px text for buttons and 12px
+  for chips.
   The fifth approved exception of the old list, and the only density one left: the presentation mode of the desktop
   review (`.dk-present`, in `desktop/renderer/src/sections/adr/Review.jsx`; `P` enters it, `Esc` leaves), made for a
-  screen shared in a meeting. While it is on, the
-  review takes a larger type scale, all from the theme's tokens: a decision point's question at
-  `--text-display-md`, a part's heading at `--text-h1`, its text at `--text-h3`, the options at `--text-h2`, the
-  meta at `--text-body`. Nowhere else, and never outside presentation mode.
+  screen shared in a meeting. While it is on, the review takes a larger type scale, all from the theme's tokens: a
+  decision point's question at `--text-display-md`, a part's heading at `--text-h1`, its text at `--text-h3`, the
+  options at `--text-h2`, the meta at `--text-body`. Nowhere else, and never outside presentation mode.
 - **Icons**: `lucide-react` through `Icon` and `ICONS` (`.camarones/ui/src/icons.jsx`): one icon per concept in both
   apps, 16px (14px in chips), stroke 1.5, `currentColor`, `aria-hidden` beside a word. An icon alone is a button with
   a label (`Icon`'s `label`) and a `Hint`. A new concept adds one entry to `ICONS`; never draw inline SVG for an
