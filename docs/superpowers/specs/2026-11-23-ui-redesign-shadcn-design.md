@@ -498,11 +498,12 @@ bundled, nothing leaves the machine, licences allow internal use.
   names apart.
 - Tailwind generates a utility for any bare word in the sources that is a utility's name (`grid`, `table`,
   `hidden`, `outline`, `running`…), above the legacy layer. The word-list tests keep the kit's and the apps' own
-  class names away from those words, but they do not read vendor sheets. So each app's style test also reads its
-  committed build by layer (`ui/src/csslayers.js`) and allows a class in both `utilities` and `legacy` only from a
-  short list, each with its reason. That test also checks the layer order, that no utility is there only because a
-  test or the other app names it, and that the CSS asks nothing of another host. `visible` and `invisible` are
-  xterm's scrollbar classes, so `tailwind.css` stops them with `@source not inline`.
+  class names away from those words, but they do not read vendor sheets.
+- So each app's style test also reads its committed build by layer (`ui/src/csslayers.js`). A class may be in both
+  `utilities` and `legacy` only if a short list names it, with its reason. `visible` and `invisible` are xterm's
+  scrollbar classes, so `tailwind.css` stops them with `@source not inline`.
+- That test also checks the layer order and that the CSS asks nothing of another host. No utility may be there
+  only because a test or the other app names it.
 - The kit's thirteen base components stay styled by their `cu-*` rules in `ui.css` (inside the `legacy` layer,
   before the apps' sheets, as today) until phase 4, and carry no `data-slot`, so the scoped reset never reaches
   them. Phase 0 rewrites those rules to the new look. They are not rebuilt on utilities while legacy screens use
@@ -618,7 +619,12 @@ shows changed. The guides get **shorter**: what a screen now says by itself leav
    - the class-name guard reads literal `className="…"` only;
    - `audit` does not flag a key that is in both lists, nor a duplicate;
    - a one-command refresh of `words.json`;
-   - a cross-reference in DESIGN.md where Big Shoulders is said to carry page titles.
+   - a cross-reference in DESIGN.md where Big Shoulders is said to carry page titles;
+   - the build test counts a marker class as a utility name (`group`, from `group-hover:`), and the portal's legacy
+     sheet has `.group`: the first such utility there needs an allow-list entry or a rename;
+   - the build test's last check fails for a deliberate `@source inline(…)` safelist, and its message does not say so;
+   - Tailwind turns JS identifiers and negations in scanned sources into utilities (`container`, `!paused`). They are
+     harmless while no legacy class shares the name.
 
 Phase 4 (the portal) takes one more. A project's doc page keeps the `class` attributes of its raw HTML
 (`portal/app/src/content/doc.js`). So a page whose HTML carries a class named like a generated utility (`hidden`,
