@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { Button, Hint } from './index.js'
+import { Button, Chip, Hint, TrustPill } from './index.js'
 
 const html = (node) => renderToStaticMarkup(node)
 const tag = (out, name) => out.match(new RegExp(`<${name}\\b[^>]*>`))[0]
@@ -30,6 +30,28 @@ test('a hint is in the page for who cannot hover', () => {
 test('a hint keeps the description its child already had', () => {
   const out = html(<Hint text="x"><button type="button" aria-describedby="otro">y</button></Hint>)
   expect(out).toMatch(/aria-describedby="otro [^"]+"/)
+})
+
+// The trigger reaches a kit component through the props it does not name: without them the hint could never open.
+test.each([
+  ['Chip', <Chip>English</Chip>],
+  ['TrustPill', <TrustPill trust="confirmed">Confirmada</TrustPill>],
+])('a hint describes a %s', (_, child) => {
+  const out = html(<Hint text="El idioma de la página">{child}</Hint>)
+  const root = tag(out, 'span')
+  const id = root.match(/aria-describedby="([^"]+)"/)?.[1]
+  expect(id).toBeTruthy()
+  expect(out).toContain(`<span id="${id}" class="sr-only">El idioma de la página</span>`)
+  expect(root).toContain('data-state="closed"')
+  expect(root).not.toContain('data-slot')
+})
+
+test.each([
+  ['text', 'solo texto'],
+  ['a fragment', <><b>a</b></>],
+  ['several children', [<b key="a">a</b>, <i key="b">b</i>]],
+])('a hint around %s is a programming error that names Hint', (_, child) => {
+  expect(() => html(<Hint text="x">{child}</Hint>)).toThrow(/^Hint /)
 })
 
 test('a hint without text draws only its child', () => {

@@ -7,10 +7,13 @@ import { Icon } from './icons.jsx'
 
 const cls = (...names) => names.filter(Boolean).join(' ')
 
+// Brand, Chip, TrustPill, Keys, Aviso and EmptyState spread the props they do not name before their own: a Hint's
+// trigger reaches the root (handlers, ref, aria-describedby) and a caller cannot replace its class or role.
+
 // The wordmark with the project stacked under it, small and dim.
-export function Brand({ project, href }) {
+export function Brand({ project, href, ...rest }) {
   return (
-    <a className="cu-brand" href={href}>
+    <a {...rest} className="cu-brand" href={href}>
       <span className="cu-brand-wm">camarón</span>
       {project && <span className="cu-brand-sub">{project}</span>}
     </a>
@@ -25,21 +28,23 @@ export function Button({ variant = 'secondary', size, href, className, children,
 }
 
 // state: ok | warn | info | bad. The colour never stands alone: the chip needs its word.
-export function Chip({ state, children }) {
+export function Chip({ state, children, ...rest }) {
   if (children == null || children === '') throw new Error('Chip needs its word, not only a colour')
-  return <span className={cls('cu-chip', state && `cu-chip--${state}`)}>{children}</span>
+  return <span {...rest} className={cls('cu-chip', state && `cu-chip--${state}`)}>{children}</span>
 }
 
 // A page's trust (draft, confirmed, needs-reconfirm) drawn the same in every view (DESIGN.md, Trust Pill): draft
 // quiet, needs-reconfirm amber, confirmed green, always with its word; a link when it leads somewhere.
-export function TrustPill({ trust, href, children }) {
+export function TrustPill({ trust, href, children, ...rest }) {
   if (children == null || children === '') throw new Error('TrustPill needs its word, not only a colour')
   const className = cls('cu-trust', trust && `cu-trust--${trust}`)
-  return href ? <a className={className} href={href}>{children}</a> : <span className={className}>{children}</span>
+  return href
+    ? <a {...rest} className={className} href={href}>{children}</a>
+    : <span {...rest} className={className}>{children}</span>
 }
 
-export function Keys({ keys }) {
-  return <span className="cu-keys">{keys.map((k) => <kbd key={k} className="cu-kbd">{k}</kbd>)}</span>
+export function Keys({ keys, ...rest }) {
+  return <span {...rest} className="cu-keys">{keys.map((k) => <kbd key={k} className="cu-kbd">{k}</kbd>)}</span>
 }
 
 export function Card({ as: Tag = 'section', className, children, ...rest }) {
@@ -47,9 +52,9 @@ export function Card({ as: Tag = 'section', className, children, ...rest }) {
 }
 
 // tone: note (no colour) | info | warn | error. An error interrupts (alert) and shows the server's message as it is (detail).
-export function Aviso({ tone = 'info', title, detail, action, children }) {
+export function Aviso({ tone = 'info', title, detail, action, children, ...rest }) {
   return (
-    <div className={`cu-aviso cu-aviso--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+    <div {...rest} className={`cu-aviso cu-aviso--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
       <strong className="cu-aviso-title">{title}</strong>
       {children && <span className="cu-aviso-body">{children}</span>}
       {detail && <code className="cu-aviso-detail">{detail}</code>}
@@ -59,10 +64,10 @@ export function Aviso({ tone = 'info', title, detail, action, children }) {
 }
 
 // An empty screen says what is missing and offers the action that fills it.
-export function EmptyState({ title, action, children }) {
+export function EmptyState({ title, action, children, ...rest }) {
   if (!action) throw new Error('EmptyState needs the action that fills it')
   return (
-    <div className="cu-empty">
+    <div {...rest} className="cu-empty">
       <strong className="cu-empty-title">{title}</strong>
       {children && <span className="cu-empty-body">{children}</span>}
       {action}

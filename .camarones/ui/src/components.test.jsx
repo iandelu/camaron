@@ -43,6 +43,30 @@ test('TrustPill: one look per trust level, always with its word, a link when it 
   expect(() => html(<TrustPill trust="confirmed" />)).toThrow(/word/)
 })
 
+// A Hint's trigger reaches the root through the props a component does not name; the component's own class and
+// role still win, so a caller's markup is the same as before.
+test.each([
+  ['Brand', (p) => <Brand href="#/" {...p} />],
+  ['Chip', (p) => <Chip {...p}>Inglés</Chip>],
+  ['TrustPill', (p) => <TrustPill trust="draft" {...p}>Borrador</TrustPill>],
+  ['a linked TrustPill', (p) => <TrustPill trust="draft" href="#/review" {...p}>Borrador</TrustPill>],
+  ['Keys', (p) => <Keys keys={['K']} {...p} />],
+  ['Aviso', (p) => <Aviso tone="error" title="Falló" {...p} />],
+  ['EmptyState', (p) => <EmptyState title="Vacío" action={<Button>Nueva</Button>} {...p} />],
+])('%s passes the props it does not name to its root, under its own', (_, draw) => {
+  const root = html(draw({ 'aria-describedby': 'h1', 'data-state': 'closed', className: 'otra' })).match(/^<[^>]*>/)[0]
+  expect(root).toContain('aria-describedby="h1"')
+  expect(root).toContain('data-state="closed"')
+  expect(root).toMatch(/ class="cu-[\w-]+(?: cu-[\w-]+)*"/)
+  expect(root).not.toContain('otra')
+})
+
+test('an error Aviso stays an alert whatever role it is passed', () => {
+  const root = html(<Aviso tone="error" title="Falló" role="none" />).match(/^<[^>]*>/)[0]
+  expect(root).toContain('role="alert"')
+  expect(root).not.toContain('role="none"')
+})
+
 test('Keys renders one kbd per key', () => {
   expect(html(<Keys keys={['Ctrl', 'K']} />)).toBe('<span class="cu-keys"><kbd class="cu-kbd">Ctrl</kbd><kbd class="cu-kbd">K</kbd></span>')
 })
