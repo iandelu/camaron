@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
-const css = readFileSync(new URL('./tailwind.css', import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+const raw = readFileSync(new URL('./tailwind.css', import.meta.url), 'utf-8')
+const css = raw.replace(/\/\*[\s\S]*?\*\//g, '')
 
 test('the cascade order is fixed in one statement', () => {
   expect(css).toMatch(/@layer theme, legacy, base, components, utilities;/)
@@ -13,9 +14,15 @@ test('no global preflight while legacy CSS exists', () => {
 test('the reset reaches only the kit parts', () => {
   expect(css).toMatch(/@layer base\s*\{[\s\S]*:where\(\[data-slot\]\)/)
 })
-test('both apps and the kit are scanned for classes', () => {
-  for (const tree of ['./', '../../desktop/renderer/src', '../../portal/app/src'])
-    expect(css).toContain(`@source "${tree}"`)
+// Each app's own root is found by Tailwind's automatic detection; a build carries no class only the other app names,
+// and no class only a test names (each app's index.css keeps its own tests out).
+test('the kit is scanned for classes, the other app is not', () => {
+  expect(css).toContain('@source "./";')
+  expect(css).not.toMatch(/@source\s+"[^"]*(desktop|portal)/)
+})
+// Read before comments are stripped: the glob itself holds a "/*".
+test('no test file of the kit is scanned', () => {
+  expect(raw).toMatch(/^@source not "\.\/\*\*\/\*\.test\.\*";$/m)
 })
 test('nothing animates for who asked for less motion', () => {
   expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\[data-slot\][^}]*animation:\s*none/)

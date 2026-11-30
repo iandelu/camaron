@@ -8,9 +8,10 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "tw-animate-css";
 
+/* Each app's own root is scanned by Tailwind's automatic detection and keeps its own tests out (its index.css): a build
+   carries no class that only the other app or a test names. */
 @source "./";
-@source "../../desktop/renderer/src";
-@source "../../portal/app/src";
+@source not "./**/*.test.*";
 
 /* The theme's colours are the only colour utilities. */
 @theme {

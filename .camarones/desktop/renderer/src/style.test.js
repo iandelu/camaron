@@ -285,6 +285,10 @@ test('index.css imports the Tailwind sheet first and every legacy sheet in the l
   expect(imports[0][0]).toMatch(/tailwind\.css$/)
   expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./app.css', 'layer(legacy)']])
 })
+// Tailwind scans this app's root by itself; a word only a test names must not become a utility of the build.
+test('index.css keeps the app\'s test files out of the class scan', () => {
+  expect(src('./index.css')).toContain('@source not "./**/*.test.*";')
+})
 test.each(['./sections/canvas-vendor.css', './sections/terms-vendor.css'])('%s is one import in the legacy layer', (rel) => {
   expect(src(rel).replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(/^@import "[^"]+\.css" layer\(legacy\);$/)
 })

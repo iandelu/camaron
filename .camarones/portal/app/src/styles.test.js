@@ -82,6 +82,10 @@ test('index.css imports the Tailwind sheet first and every legacy sheet in the l
   expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./shell/shell.css', 'layer(legacy)'],
     ['./views/views.css', 'layer(legacy)'], ['./portal.css', 'layer(legacy)'], ['./styles.css', 'layer(legacy)']])
 })
+// Tailwind scans this app's root by itself; a word only a test names must not become a utility of the build.
+test('index.css keeps the portal\'s test files out of the class scan', () => {
+  expect(readFileSync(new URL('./index.css', import.meta.url), 'utf-8')).toContain('@source not "./**/*.test.*";')
+})
 test('the pipeline\'s vendor wrapper is one import in the legacy layer', () => {
   expect(readFileSync(new URL('./pipeline-vendor.css', import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '').trim())
     .toMatch(/^@import "[^"]+\.css" layer\(legacy\);$/)

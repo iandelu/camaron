@@ -4,3 +4,4 @@
 @import "./views/views.css" layer(legacy);
 @import "./portal.css" layer(legacy);
 @import "./styles.css" layer(legacy);
+@source not "./**/*.test.*";
