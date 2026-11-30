@@ -18,6 +18,13 @@ test('a child with a data-slot of its own keeps it', () => {
   expect(tag(out, 'button')).not.toContain('tooltip-trigger')
 })
 
+// shadcn sets a part's slot inside the part: the scoped reset and its data-[slot=…] selectors need it there.
+test('a part that sets its data-slot inside keeps it', () => {
+  const Part = (props) => <button type="button" data-slot="button" {...props}>y</button>
+  const out = html(<Hint text="x"><Part /></Hint>)
+  expect(tag(out, 'button')).toContain('data-slot="button"')
+})
+
 test('a hint is in the page for who cannot hover', () => {
   const out = html(<Hint text="Líneas cubiertas por tests"><button type="button">80 %</button></Hint>)
   const id = out.match(/aria-describedby="([^"]+)"/)?.[1]
