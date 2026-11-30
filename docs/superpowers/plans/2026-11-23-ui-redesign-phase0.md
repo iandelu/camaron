@@ -3,11 +3,12 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Tailwind 4 and shadcn/ui are in the shared kit and both apps, the theme carries shadcn's variables and the
-new radii, and the kit's base components are rebuilt on shadcn with the same names and props, so every screen takes
-the new skin while no screen's structure changes.
+new radii, and the kit's base components take the new skin in place (same names, props and markup), so every screen
+looks new while no screen's structure changes. shadcn's own components arrive with each redesigned screen; here,
+only the tooltip behind `Hint`.
 
-**Architecture:** One Tailwind entry in the kit (`ui/src/tailwind.css`) fixes the cascade: `theme, vendor, legacy,
-base, components, utilities`. Each app's own `index.css` imports it and puts its existing sheets into `legacy`, so
+**Architecture:** One Tailwind entry in the kit (`ui/src/tailwind.css`) fixes the cascade: `theme, legacy, base,
+components, utilities`. Each app's own `index.css` imports it and puts its existing sheets into `legacy`, so
 today's screens behave as before and a kit component's utilities win over them. `tokens.css` stays the one source of
 colour; shadcn's variables are one-level aliases of its tokens.
 
@@ -34,7 +35,8 @@ All paths below are relative to `.camarones/` unless they start with `docs/`, `t
 - Colours come only from tokens: no raw colour in CSS, JSX or class names, and **no `dark:` utility** (the window
   may be dark by the system with no `data-theme` attribute; the tokens already follow both).
 - No global Tailwind preflight in this phase; the reset is scoped to `[data-slot]` parts.
-- Kit components keep their `cu-*` class names, **first in the class attribute and in today's order**, as hooks.
+- The kit's thirteen components keep their markup and their `cu-*` classes exactly, styled by `ui.css` in the
+  `legacy` layer; they carry no `data-slot`. Only a part built on utilities carries `data-slot`.
 - No request to a third party at run time; fonts stay self-hosted.
 - Both committed builds (`desktop/renderer-build`, `portal/app-build`) are rebuilt and committed with every task
   that changes them. CI compares them on `ubuntu-latest`.
@@ -48,7 +50,7 @@ All paths below are relative to `.camarones/` unless they start with `docs/`, `t
 2. **Third-party styles after the legacy sheets move into a layer** (the plan's canvas, the terminals, the portal's
    pipeline): the app's overrides of xyflow and xterm must keep winning. Pinned in Task 1 (vendor wrappers, layer
    order test) and looked at in Task 5's screenshot pass.
-3. **Keyboard focus on a rebuilt control**: one visible ring, in both themes. Pinned in Task 3 (no `outline-none` or
+3. **Keyboard focus on a restyled control**: one visible ring, in both themes. Pinned in Task 3 (no `outline-none` or
    `outline-hidden` in the kit's components; the kit's single `:focus-visible` rule stays).
 4. **A person who asked for less motion**: tooltips and any `tw-animate-css` animation stand still. Pinned in Task 1
    (the reduced-motion rule in `tailwind.css`).
@@ -69,6 +71,10 @@ says otherwise, these win.
   portal's `enter` and `pulse` become `pt-enter` and `pt-pulse`, and a test keeps the names apart.
 - **Legacy class names never equal a bare-word utility** (`grid`, `table`, `hidden`, `outline`, `running`…): Task 3
   adds the test, with `sr-only` and `running` allowed and why.
+- **The kit's base components are restyled in place, not rebuilt on utilities** (2026-11-30). The apps restyle
+  them from their own legacy sheets — 31 rules on `cu-*` classes and their own classes on cards and buttons — and
+  a utility, which sits above the `legacy` layer, would beat every one of those. Task 3 is rewritten for it;
+  shadcn's components come in with each redesigned screen (phases 1–4).
 - The push and the Linux-CI comparison (Task 1, step 9) happen once, after Task 5. The screenshot comparisons are
   run by the controller after each task that changes the look, old build against new on the same day and machine.
 
@@ -260,65 +266,70 @@ git add .camarones/ui .camarones/desktop/renderer/src .camarones/desktop/rendere
 git commit -m "feat(ui): the theme carries shadcn's variables and rounder corners"
 ```
 
-### Task 3: The kit's base components on shadcn, icons, and `Hint`
+### Task 3: The kit's base components take the new skin; icons and `Hint`
+
+Rewritten on 2026-11-30 (see Amendments). The thirteen components are **restyled in place**, not rebuilt on
+utilities: the apps restyle them from their own legacy sheets (31 rules on `cu-*` classes, and their own classes
+passed to cards and buttons), and a utility would beat every one of those.
 
 **Files:**
-- Create: `ui/components.json`, `ui/src/lib/utils.js`, `ui/src/components/ui/*.jsx` (button, badge, card, alert,
-  input, label, skeleton, kbd, breadcrumb, tooltip)
-- Create: `ui/src/hint.jsx`, `ui/src/hint.test.jsx`, `ui/src/icons.js`, `ui/src/icons.test.jsx`
-- Modify: `ui/src/components.jsx`, `ui/src/components.test.jsx`, `ui/src/index.js`, `ui/src/ui.css`,
-  `ui/src/style.test.js`
-- Modify: the app tests that pin a whole `class="…"` attribute of a kit component (26 test files name `cu-*`
-  classes; most use `toContain` and need no change)
+- Create: `ui/components.json`, `ui/src/lib/utils.js`, `ui/src/components/ui/tooltip.jsx`
+- Create: `ui/src/hint.jsx`, `ui/src/hint.test.jsx`, `ui/src/icons.jsx`, `ui/src/icons.test.jsx`
+- Modify: `ui/src/ui.css` (the rules of the thirteen components), `ui/src/components.jsx` (the breadcrumb separator
+  only), `ui/src/components.test.jsx`, `ui/src/index.js`, `ui/src/style.test.js`
+- Modify: `desktop/renderer/src/style.test.js`, `portal/app/src/styles.test.js` (the class-name guard)
 
 **Interfaces:**
-- Consumes: Task 1's utilities and Task 2's variables.
-- Produces (all exported from `@camaron/ui`):
-  - The thirteen components of today, **same names, props, element types, roles and thrown errors**: `Brand`,
-    `Button`, `Chip`, `TrustPill`, `Keys`, `Card`, `Aviso`, `EmptyState`, `Skeleton`, `Thinking`, `Field`,
-    `Breadcrumbs`, `SkipLink`. Each root also carries `data-slot` (`button`, `chip`, `trust`, `keys`, `card`,
-    `aviso`, `empty`, `skeleton`, `field`, `crumbs`) and its variant as data: `data-variant` and `data-size` on
-    `Button`, `data-state` on `Chip`, `data-trust` on `TrustPill`, `data-tone` on `Aviso`.
+- Consumes: Task 1's layers and utilities, Task 2's variables.
+- Produces (exported from `@camaron/ui`):
+  - The thirteen components of today, **unchanged in name, props, markup, classes, roles and thrown errors**:
+    `Brand`, `Button`, `Chip`, `TrustPill`, `Keys`, `Card`, `Aviso`, `EmptyState`, `Skeleton`, `Thinking`, `Field`,
+    `Breadcrumbs`, `SkipLink`. One markup change: inside `Breadcrumbs`, `<span class="cu-crumbs-sep">` holds
+    `Icon name="next"` at 14 px instead of the `→` glyph. None of them carries `data-slot`.
   - `Hint({ text: string, side?: 'top' | 'right' | 'bottom' | 'left', children: ReactElement })`.
   - `Icon({ name: keyof ICONS, size?: number = 16, label?: string, className?: string })` and `ICONS`.
   - `cn(...classes)` from `ui/src/lib/utils.js`.
 
-Sizes and looks the tests cannot derive:
+The new look, as rules of `ui.css` (inside the `legacy` layer, before the apps' sheets, as today). Every value is a
+token or one of shadcn's variables; keep each rule's other declarations (display, alignment, transitions, the
+disabled and busy states) as they are.
 
-| Component | shadcn base | Decided |
-|---|---|---|
-| `Button` | button | default 32 px high (`h-8`), `sm` 28 px (`h-7`), 13 px medium text, 8 px radius. `primary` filled with `primary`; `secondary` outlined on `card`; `ghost` no border; `danger` outlined, text `destructive`. Keeps `type="button"`, renders `<a>` with `href`, passes `aria-busy` and `disabled` |
-| `Chip` | badge | 22 px high, 6 px radius, soft fill; `ok`, `warn`, `info`, `bad` colour the text with the state tokens (`info` with `--color-acento-texto`) |
-| `TrustPill` | badge | as `Chip`; `draft` has a dashed border; a link when `href` |
-| `Keys` | kbd | one `<kbd>` per key |
-| `Card` | card | 12 px radius, 1 px `border`, `card` fill, the same column flex and gap as today |
-| `Aviso` | alert | parts `title`, `body`, `detail` (`<code>`), `action`; `role="alert"` for `error`, `status` otherwise; the tone colours the title only |
-| `EmptyState`, `Skeleton`, `Field` | —, skeleton, label + input | as today in structure |
-| `Breadcrumbs` | breadcrumb | the separator is `Icon name="next"` (14 px, hidden from assistive technology) instead of the `→` glyph |
-| `Brand`, `Thinking`, `SkipLink` | none | unchanged markup; `Thinking` keeps its CSS animation in `ui.css` |
+| Rule | New values |
+|---|---|
+| `.cu-btn` | `min-height: 2rem`; `padding: 0 .75rem`; `gap: .375rem`; `border: 1px solid var(--input)`; `border-radius: var(--consola-radio-control)`; `background: var(--card)`; `color: var(--foreground)`; `font: 500 var(--text-meta)/1 var(--font-sans)` |
+| `.cu-btn:hover` (not disabled) | `background: var(--accent)` |
+| `.cu-btn--primary` | `background: var(--primary)`; `color: var(--primary-foreground)`; `border-color: var(--primary)`; hover keeps the fill at `opacity: .9` |
+| `.cu-btn--ghost` | transparent fill and border, `color: var(--color-ink-soft)`; hover `background: var(--accent)` |
+| `.cu-btn--danger` | transparent fill, `border-color: currentColor`, `color: var(--destructive)` |
+| `.cu-btn--sm` | `min-height: 1.75rem`; `padding: 0 .625rem` |
+| `.cu-chip` | `min-height: 1.375rem`; `padding: 0 .5rem`; `border: 0`; `border-radius: var(--consola-radio-chico)`; `background: var(--secondary)`; `color: var(--color-ink-soft)`; `font-size: .75rem`; `font-weight: 500` |
+| `.cu-chip--ok`, `--warn`, `--bad`, `--info` | text in the state token (`--color-estado-bien`, `--color-estado-aviso`, `--color-estado-mal`, `--color-acento-texto`) on `background: color-mix(in srgb, <that token> 10%, var(--card))` |
+| `.cu-trust` | as `.cu-chip` (same height, radius, type), keeping `white-space: nowrap`; `--confirmed` and `--needs-reconfirm` as the chip's `ok` and `warn`; `--draft` transparent fill with `border: 1px dashed var(--input)`, `color: var(--muted-foreground)`; a linked pill keeps its hover border |
+| `.cu-kbd` | `border: 1px solid var(--border)`; `border-radius: var(--consola-radio-chico)`; `background: var(--background)`; `color: var(--muted-foreground)`; size and type as today |
+| `.cu-card` | `border: 1px solid var(--border)`; `border-radius: var(--consola-radio-tarjeta)`; `background: var(--card)`; `box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent)`; padding and gap as today |
+| `.cu-aviso` | `border: 1px solid var(--border)`; `border-radius: var(--consola-radio-control)`; `background: var(--card)`; the tone still colours the title only |
+| `.cu-empty` | `border: 1px dashed var(--input)`; `border-radius: var(--consola-radio-tarjeta)` |
+| `.cu-input` | `min-height: 2rem`; `padding: 0 .625rem`; `border: 1px solid var(--input)`; `border-radius: var(--radius-campo)`; `background: var(--card)`; `color: var(--foreground)` |
+| `.cu-crumbs` | `font-size: var(--text-meta)`; links and steps `color: var(--muted-foreground)`; the current page `color: var(--foreground)`, `font-weight: 500`; the separator `color: var(--muted-foreground)`, centred with its neighbours |
+| `.cu-skel*`, `.cu-brand*`, `.cu-skip`, `.cu-thinking`, `.cu-field`, `.cu-flag` | unchanged |
+
+Contrast holds by construction and `tokens.test.js` already checks the state tokens on `--color-suave`; a 10 % tint
+over `--card` is lighter than that surface.
 
 `ICONS` starts with what this phase draws and grows one concept at a time: `next` ChevronRight, `close` X, `ok`
 Check, `warn` TriangleAlert, `bad` CircleAlert, `info` Info, `external` ExternalLink, `search` Search, `help`
 CircleHelp.
 
-- [ ] **Step 1: Rewrite the component tests first** (`ui/src/components.test.jsx`)
+- [ ] **Step 1: Write the failing tests**
 
-Keep every behavioural assertion of today (element, text, `href`, roles, `aria-current`, the thrown errors, the
-skip link's exact markup). Replace whole-attribute class checks with these three per component, shown for `Button`:
+`ui/src/components.test.jsx`: every existing test stays as it is. Add:
 
 ```js
-test.each(['primary', 'secondary', 'ghost', 'danger'])('Button %s is a real button that says its variant', (variant) => {
-  const out = html(<Button variant={variant}>Confirmar</Button>)
-  expect(out).toMatch(/^<button [^>]*type="button"/)
-  expect(out).toContain('data-slot="button"')
-  expect(out).toContain(`data-variant="${variant}"`)
-  expect(out).toContain(`class="cu-btn cu-btn--${variant} `)        // the hooks first, then utilities
-  expect(out).toMatch(/>Confirmar<\/button>$/)
-})
-test('a small Button says so and keeps its hook order', () => {
-  const out = html(<Button size="sm">Editar</Button>)
-  expect(out).toContain('data-size="sm"')
-  expect(out).toContain('class="cu-btn cu-btn--secondary cu-btn--sm ')
+test('the breadcrumb separator is an icon, hidden from assistive technology', () => {
+  const out = html(<Breadcrumbs items={[{ label: 'petclinic', href: '#/' }, { label: 'Calidad' }]} />)
+  expect(out).not.toContain('→')
+  expect(out).toMatch(/<span class="cu-crumbs-sep" aria-hidden="true"><svg [^>]*width="14"/)
+  expect(out).toContain('<span aria-current="page">Calidad</span>')
 })
 ```
 
@@ -362,51 +373,65 @@ test('one icon per concept', () => {
 })
 ```
 
-In `ui/src/style.test.js`, over every file of `ui/src/components/ui/` and `ui/src/components.jsx`, `hint.jsx`,
-`icons.js`: no `dark:`; no raw colour (the existing regex, plus `-\[#`); no `outline-none` or `outline-hidden`;
-and the smallest control is a 24 px target (`button.jsx`'s `sm` size contains `h-7`). Drop the two assertions that
-read `.cu-btn--sm` and `.cu-crumbs a` from `ui.css`; keep the focus-ring, skip-link and thinking-shimmer ones.
+`ui/src/style.test.js`, added to what is there (the focus-ring, skip-link, 24 px and thinking tests stay):
+
+- the look: in `ui.css`, `.cu-btn` has `min-height: 2rem` and `border-radius: var(--consola-radio-control)`,
+  `.cu-btn--sm` has `min-height: 1.75rem`, `.cu-card` has `border-radius: var(--consola-radio-tarjeta)`, `.cu-chip`
+  has `border-radius: var(--consola-radio-chico)` and no border, `.cu-input` has `min-height: 2rem`;
+- `components.jsx` contains no `data-slot` (the scoped reset must never reach a component styled by `ui.css`);
+- over `components/ui/*.jsx`, `hint.jsx` and `icons.jsx`: no `dark:`, no raw colour (the existing regex plus
+  `-\[#`), no `outline-none` and no `outline-hidden`.
+
+The class-name guard, in `ui/src/style.test.js` (for `ui.css` and the kit's `.jsx`), `desktop/renderer/src/style.test.js`
+(for `app.css` and the app's non-test `.jsx`) and `portal/app/src/styles.test.js` (for the portal's four sheets and
+its non-test `.jsx`): no class selector of a legacy sheet and no whole class token in a literal `className="…"`
+equals a bare-word Tailwind utility. The words to refuse: `absolute`, `relative`, `fixed`, `static`, `sticky`,
+`block`, `inline`, `flex`, `grid`, `table`, `contents`, `hidden`, `visible`, `invisible`, `collapse`, `container`,
+`truncate`, `italic`, `underline`, `uppercase`, `lowercase`, `capitalize`, `border`, `outline`, `ring`, `shadow`,
+`blur`, `grayscale`, `invert`, `sepia`, `filter`, `transition`, `transform`, `resize`, `grow`, `shrink`, `isolate`,
+`ordinal`, `antialiased`, `paused`, `running`. Allowed, each with its reason in a comment: `sr-only` (the same
+meaning on both sides) and `running` in the portal's `styles.css` (it sets no property the utility sets).
 
 - [ ] **Step 2: Run them and see them fail**
 
-Run: `npx vitest run ../../ui/src` in `portal/app`. Expected: FAIL (no `data-slot`, no `Hint`, no `Icon`).
+Run: `npx vitest run ../../ui/src` in `portal/app`; `npx vitest run src/style.test.js` in `desktop/renderer`.
+Expected: FAIL on the separator, `Hint`, `Icon` and the look; the class-name guard may pass already.
 
-- [ ] **Step 3: Bring in shadcn's components**
+- [ ] **Step 3: Bring in shadcn's tooltip**
 
 `ui/components.json`: style `new-york`, `tsx: false`, `rsc: false`, CSS variables on, CSS file `src/tailwind.css`,
 icon library `lucide`, aliases resolving into `ui/src` (`components` → `src/components`, `ui` →
-`src/components/ui`, `utils` → `src/lib/utils`). Add the ten components with `npx shadcn@4.23.0 add …` run from an
-app that has `node_modules` (or copy each one's source from `npx shadcn@4.23.0 view <name>`), then in every copied
-file: delete each `dark:` class and each `outline-none` / `outline-hidden` and ring utility (the kit's one
-`:focus-visible` rule draws the ring), and keep `data-slot`.
+`src/components/ui`, `utils` → `src/lib/utils`). Add `tooltip` with `npx shadcn@4.23.0 add tooltip` run from an app
+that has `node_modules` (or copy its source from `npx shadcn@4.23.0 view tooltip`), as JavaScript. In the copied
+file delete each `dark:` class and each `outline-none` / `outline-hidden`, keep `data-slot`, and colour it from the
+theme keys only. No other shadcn component is added in this phase: each arrives with the screen that uses it.
 
-- [ ] **Step 4: Rebuild `components.jsx`, add `hint.jsx` and `icons.js`, export them**
+- [ ] **Step 4: Add `hint.jsx` and `icons.jsx`, change the separator, export them**
 
-`Hint` uses shadcn's `Tooltip` (which brings its own provider), gives the child `aria-describedby` through `useId`,
-and renders the text in a visually hidden node with that id next to the child. `Icon` throws
-`Error('unknown icon: <name>')`, draws with `strokeWidth={1.5}`.
+`Hint` uses the tooltip (which brings its own provider), gives the child `aria-describedby` through `useId`, and
+renders the text in a visually hidden node with that id next to the child (`sr-only`). `Icon` throws
+`Error('unknown icon: <name>')` and draws with `strokeWidth={1.5}`.
 
-- [ ] **Step 5: Delete from `ui.css` the rules of the rebuilt components**
+- [ ] **Step 5: Restyle the thirteen components' rules in `ui.css`**
 
-Remove the blocks for `.cu-btn*`, `.cu-chip*`, `.cu-trust*`, `.cu-keys`, `.cu-kbd`, `.cu-card`, `.cu-aviso*`,
-`.cu-empty*`, `.cu-skel*`, `.cu-field*`, `.cu-input`, `.cu-flag`, `.cu-crumbs*`. Keep: the focus ring, `.cu-skip`,
-`.cu-brand*`, `.cu-thinking` and its keyframes, the chart kit, and every block of `health.jsx`, `libs.jsx` and
-`plancost.jsx` (later phases).
+Apply the table. Touch no selector outside it and no rule of `health.jsx`, `libs.jsx`, `plancost.jsx` or the chart
+kit (later phases).
 
-- [ ] **Step 6: Run everything, fix the tests that pinned a whole class attribute**
+- [ ] **Step 6: Run everything**
 
-Run in both apps: `npm test`. Expected: the only failures are assertions of the form `class="cu-… "` with a
-closing quote; loosen each to the hook prefix (as in Step 1) without changing what it means. Then PASS.
+Run in both apps: `npm test`. Expected: PASS with no test of an app changed (the markup is the same), except any
+that pinned the `→` separator.
 
 - [ ] **Step 7: Build, look, commit**
 
-Run: `npm run build` in both apps. Capture as in Task 5, Step 4: buttons, chips, cards, notices, fields and
-breadcrumbs have the new look on every screen, in both themes and in a window dark by the system; focus shows one
-ring; nothing overlaps or is cut that was not in the baseline.
+Run: `npm run build` in both apps. The controller compares the screens: buttons are 32 px (28 px small) with 13 px
+text, chips and trust pills are borderless soft fills, cards have 12 px corners and a hairline shadow, fields are
+32 px, breadcrumbs are smaller with a chevron; every app override still holds (the review's presentation mode, the
+portal's header breadcrumbs, the fields with their own widths), in both themes and in a window dark by the system.
 
 ```bash
 git add -A .camarones/ui .camarones/desktop/renderer .camarones/desktop/renderer-build .camarones/portal/app .camarones/portal/app-build
-git commit -m "feat(ui): the kit's base components are shadcn's, with lucide icons and a Hint"
+git commit -m "feat(ui): the kit's base components take the new skin; lucide icons and a Hint"
 ```
 
 ### Task 4: The words audit
@@ -485,7 +510,9 @@ note, the presentation mode's scale. It changes: **Radii** (12 / 8 / 6 px, as `t
 exceptions go; the shrimp and the skills' emoji stay); **Density** (14 px base, 13 px dense, 28 px figures, 20 px
 titles, Big Shoulders only in the wordmark). It gains, copied from the spec: §4.1 (the six rules), §4.2 (the page
 pattern), §4.5 (where words go, `Hint`), and three engineering rules: colours only from tokens and no `dark:`
-utility; every kit part carries `data-slot`; legacy CSS lives in the `legacy` layer until phase 4.
+utility; every part built on utilities carries `data-slot` and the `cu-*` components never do; legacy CSS lives
+in the `legacy` layer until phase 4. Bring the repo's `DESIGN.md` along where it states the old radii or the old
+accent token.
 
 - [ ] **Step 2: Update AGENTS.md's map and bump the version**
 

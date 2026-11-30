@@ -104,7 +104,7 @@ explorer, the code graph and xterm internals; the first-run wizard's steps and l
 | | What | Trade-off |
 |---|---|---|
 | A · Big bang | Replace all CSS and redo both apps on Tailwind + shadcn in one delivery | No mixed state, but weeks with nothing to show; about 2,300 lines of hand-written CSS go at once, under 115 test files; one failure blocks everything |
-| **B · In layers (picked)** | Phase 0 puts Tailwind + shadcn into the shared kit and rebuilds the kit's base components on shadcn **with the same names and props**, so every screen changes look on day one. Then the shell and the page pattern; then Quality, Docs, Board; then the rest of the app; then the portal and the clean-up | Old and new CSS coexist for a few phases (§7.3 says how they are kept apart); each phase ships alone and the three screens the user named come early |
+| **B · In layers (picked)** | Phase 0 puts Tailwind + shadcn into the shared kit and gives the kit's base components the new skin **in place, with the same names, props and markup**, so every screen changes look on day one; each screen takes shadcn's own components when it is redesigned. Then the shell and the page pattern; then Quality, Docs, Board; then the rest of the app; then the portal and the clean-up | Old and new CSS coexist for a few phases (§7.3 says how they are kept apart); each phase ships alone and the three screens the user named come early |
 | C · The look without shadcn | Restyle today's CSS (radii, icons), add Radix only for overlays | Least churn, no Tailwind; but it is not what was asked and keeps by hand what shadcn already gives |
 
 Picked: **B**. The user left the how to me after naming the library; B gets a visible change first and never has a
@@ -472,9 +472,10 @@ bundled, nothing leaves the machine, licences allow internal use.
 - Kit-level patterns on top of shadcn, in `ui/src`: `PageHeader`, `Figures` / `Figure`, `AttentionList`,
   `StatusChip`, `Hint`, `SegBar`, `Bullet`, `Ticks`, `DataTable`, `SidePanel`, and `icons.js` (the one icon per
   concept).
-- **The kit's existing components keep their names and props** (`Button`, `Card`, `Chip`, `Aviso`, `EmptyState`,
-  `Skeleton`, `Field`, `Breadcrumbs`, `Keys`, `TrustPill`, `Brand`, `Thinking`, `SkipLink`) and are rebuilt on
-  shadcn, so screens not yet redesigned still build and take the new look.
+- **The kit's existing components keep their names, props and markup** (`Button`, `Card`, `Chip`, `Aviso`,
+  `EmptyState`, `Skeleton`, `Field`, `Breadcrumbs`, `Keys`, `TrustPill`, `Brand`, `Thinking`, `SkipLink`). Phase 0
+  restyles them in place (§7.3), so screens not yet redesigned take the new look without moving; a redesigned
+  screen uses shadcn's components instead, and the `cu-*` ones go with the last legacy screen.
 
 ### 7.3 Old and new CSS side by side
 
@@ -496,8 +497,12 @@ bundled, nothing leaves the machine, licences allow internal use.
   names apart.
 - Tailwind generates a utility for any bare word in the sources that is a utility's name (`grid`, `table`,
   `hidden`, `outline`, `running`…), above the legacy layer: a test keeps legacy class names away from those words.
-- The rebuilt kit components keep their `cu-*` class names as hooks without styles of their own until phase 4: 31
-  legacy rules and 168 test assertions name them.
+- The kit's thirteen base components stay styled by their `cu-*` rules in `ui.css` (inside the `legacy` layer,
+  before the apps' sheets, as today) until phase 4, and carry no `data-slot`, so the scoped reset never reaches
+  them. Phase 0 rewrites those rules to the new look. They are not rebuilt on utilities while legacy screens use
+  them: the apps restyle them from their own sheets (31 rules on `cu-*` classes, their own classes on cards and
+  buttons, 168 test assertions on the markup), and a utility would beat every one of those overrides. A
+  redesigned screen uses shadcn's components from `components/ui/` instead.
 - A phase deletes the legacy rules of the screens it redesigns. After phase 4 what remains by hand is: `tokens.css`,
   the title-bar drag rules, the Markdown renderer's reading styles (`content/doc.js` output), the xterm and canvas
   rules, the ADR presentation mode's scale, and the shrimp's animation.
@@ -577,7 +582,7 @@ with the rewritten guides.
 
 | Phase | Ships | Done when |
 |---|---|---|
-| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components rebuilt with the same props; lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed |
+| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed |
 | **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures |
 | **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness | the three screens match the canvas; no control lost; their sentence keys are off the allowlist |
 | **3 · The rest of the app** | §5.3, §5.4, §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) |
