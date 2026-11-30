@@ -20,6 +20,6 @@
 .shell-nav { display: flex; flex-direction: column; gap: 1px; padding-bottom: .9rem; margin-bottom: .9rem;
              border-bottom: 1px solid var(--line); }
 .shell-nav a { font-weight: 500; color: var(--ink-2); }
-.shell-nav a.sub { padding-left: 1.4rem; font-weight: 400; font-size: .86rem; color: var(--muted); }
+.shell-nav a.sub { padding-left: 1.4rem; font-weight: 400; font-size: .86rem; color: var(--ink-3); }
 .shell-nav a.on { color: var(--ink); }
 /* the docs tree under the zones, on the docs views (Shell.jsx Side) */

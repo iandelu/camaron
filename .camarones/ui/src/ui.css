@@ -11,7 +11,7 @@
 
 /* Skip to the content (WCAG 2.4.1): first in the page, off screen until the keyboard reaches it. */
 .cu-skip { position: absolute; left: .75rem; top: .5rem; z-index: 1000; transform: translateY(-200%); padding: .5rem .9rem;
-           border-radius: var(--consola-radio-control); background: var(--color-accent); color: var(--color-on-accent);
+           border-radius: var(--consola-radio-control); background: var(--color-primario); color: var(--color-sobre-primario);
            font: 500 var(--text-body-sm)/1.2 var(--font-sans); text-decoration: none; }
 .cu-skip:focus { transform: none; }
 /* where it lands: a landmark, not a control, so no ring around the whole page */
@@ -29,8 +29,8 @@ main[tabindex="-1"]:focus { outline: none; }
           text-decoration: none; cursor: pointer; box-sizing: border-box;
           transition: background-color var(--duration-quick) var(--ease-out-soft); }
 .cu-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-canvas); }
-.cu-btn--primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
-.cu-btn--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent); opacity: .88; }
+.cu-btn--primary { background: var(--color-primario); color: var(--color-sobre-primario); border-color: var(--color-primario); }
+.cu-btn--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-primario); opacity: .88; }
 .cu-btn--ghost { background: transparent; border-color: transparent; color: var(--color-ink-soft); }
 .cu-btn--danger { background: transparent; border-color: currentColor; color: var(--color-estado-mal); }
 .cu-btn--sm { min-height: 2rem; padding: 0 .75rem; font-size: var(--text-meta); }

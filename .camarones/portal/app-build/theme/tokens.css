@@ -29,6 +29,9 @@
   --color-ink-soft: #4a4a4a;
   --color-ink-dim: #6b6b6b;
   --color-rule: rgba(10, 10, 10, 0.08);
+  --color-rule-fuerte: rgba(10, 10, 10, 0.15);
+  --color-suave: #f2f2ef;
+  --color-lateral: #f3f3ef;
 
   /* aurora: backgrounds and tints only */
   --color-aurora-cyan: #6ec8ff;
@@ -38,9 +41,9 @@
   --color-aurora-amber: #ffb56b;
   --aurora-strength: 1;               /* how much aurora the gradients mix in; dark halves it */
 
-  /* accent: high contrast, not a hue */
-  --color-accent: #0a0a0a;
-  --color-on-accent: #ffffff;
+  /* primary: high contrast, not a hue */
+  --color-primario: #0a0a0a;
+  --color-sobre-primario: #ffffff;
   --color-acento-texto: #6d28d9;
 
   /* states, always with their word */
@@ -70,14 +73,14 @@
   --text-meta: 0.8125rem;
   --text-micro: 0.6875rem;
 
-  /* shapes and shadows: hierarchy comes from space, shadows only for what floats. Square corners, not pills
-     (CAMARON.md, Radii): --radius-pildora keeps its name for the rules that use it, with a square value. */
-  --radius-tarjeta: 6px;
-  --radius-campo: 4px;
-  --radius-pildora: 4px;
-  --consola-radio-tarjeta: 6px;
-  --consola-radio-control: 4px;
-  --consola-radio-chico: 3px;
+  /* shapes and shadows: hierarchy comes from space, shadows only for what floats. Cards 12 px, controls 8 px,
+     chips 6 px; --radius-pildora keeps its name for the rules that use it. */
+  --radius-tarjeta: 12px;
+  --radius-campo: 8px;
+  --radius-pildora: 6px;
+  --consola-radio-tarjeta: 12px;
+  --consola-radio-control: 8px;
+  --consola-radio-chico: 6px;
   --sombra-hover: 0 24px 48px -24px rgba(10, 10, 10, 0.18);
   --sombra-modal: 0 40px 80px -24px rgba(10, 10, 10, 0.4);
   --sombra-menu: 0 12px 28px -18px rgba(0, 0, 0, 0.35);
@@ -88,6 +91,40 @@
   --duration-quick: 200ms;
   --duration-normal: 400ms;
   --duration-slow: 800ms;
+
+  /* shadcn's names, aliases of the tokens above: declared once, so both themes follow them */
+  --radius: 0.5rem;
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-canvas-elevated);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-canvas-elevated);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-primario);
+  --primary-foreground: var(--color-sobre-primario);
+  --secondary: var(--color-suave);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-suave);
+  --muted-foreground: var(--color-ink-dim);
+  --accent: var(--color-suave);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-estado-mal);
+  --border: var(--color-rule);
+  --input: var(--color-rule-fuerte);
+  --ring: var(--color-acento-texto);
+  --chart-1: var(--series);
+  --chart-2: var(--ordinal-1);
+  --chart-3: var(--ordinal-2);
+  --chart-4: var(--ordinal-3);
+  --chart-5: var(--ordinal-4);
+  --sidebar: var(--color-lateral);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-border: var(--color-rule);
+  --sidebar-ring: var(--color-acento-texto);
+  --sidebar-primary: var(--color-primario);
+  --sidebar-primary-foreground: var(--color-sobre-primario);
+  --sidebar-accent: var(--color-canvas-elevated);
+  --sidebar-accent-foreground: var(--color-ink);
 
   color-scheme: light;
 }
@@ -100,8 +137,11 @@
     --color-ink-soft: #c4c3bd;
     --color-ink-dim: #9a9993;
     --color-rule: rgba(242, 241, 236, 0.1);
-    --color-accent: #f2f1ec;
-    --color-on-accent: #121211;
+    --color-rule-fuerte: rgba(242, 241, 236, 0.17);
+    --color-suave: #242422;
+    --color-lateral: #161615;
+    --color-primario: #f2f1ec;
+    --color-sobre-primario: #121211;
     --color-acento-texto: #b9a3ff;
     --color-estado-bien: #6fcf8f;
     --color-estado-aviso: #f0b36b;
@@ -126,8 +166,11 @@
   --color-ink-soft: #c4c3bd;
   --color-ink-dim: #9a9993;
   --color-rule: rgba(242, 241, 236, 0.1);
-  --color-accent: #f2f1ec;
-  --color-on-accent: #121211;
+  --color-rule-fuerte: rgba(242, 241, 236, 0.17);
+  --color-suave: #242422;
+  --color-lateral: #161615;
+  --color-primario: #f2f1ec;
+  --color-sobre-primario: #121211;
   --color-acento-texto: #b9a3ff;
   --color-estado-bien: #6fcf8f;
   --color-estado-aviso: #f0b36b;

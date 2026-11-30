@@ -8,6 +8,11 @@ const read = (f) => readFileSync(new URL(f, dir), 'utf-8').replace(/\/\*[\s\S]*?
 
 test('there are kit files to check', () => expect(files).toContain('ui.css'))
 
+// tailwind.css maps shadcn's own --color-accent key, which is another thing.
+test.each(files.filter((f) => f !== 'tailwind.css'))('%s uses the renamed primary pair, not --color-accent', (f) => {
+  expect(read(f)).not.toMatch(/--color-(on-)?accent\b/)
+})
+
 test.each(files)('%s has no raw colours', (f) => {
   expect(read(f).match(/#[0-9a-f]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d/gi) ?? []).toEqual([])
 })

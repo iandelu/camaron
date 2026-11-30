@@ -36,9 +36,15 @@ test('the sticky header leaves room above a scrolled-to target', () => {
 
 test('legacy variables alias the theme in one place', () => {
   const css = read('./portal.css')
-  for (const v of ['--bg', '--raise', '--ink', '--muted', '--line', '--accent', '--on-accent', '--ok', '--warn', '--danger'])
+  for (const v of ['--bg', '--raise', '--ink', '--ink-3', '--line', '--strong', '--on-strong', '--ok', '--warn', '--danger'])
     expect(css).toMatch(new RegExp(`${v}:\\s*var\\(--`))
   expect(css).not.toMatch(/prefers-color-scheme/)          // theming lives in theme/tokens.css only
+})
+
+// --muted, --accent and --on-accent are shadcn's names, set by the theme; an unlayered theme variable would beat a
+// legacy one of the same name, so the portal keeps its aliases under other names.
+test.each(['./portal.css', './styles.css', './shell/shell.css', './views/views.css'])('%s uses no shadcn-named alias', (rel) => {
+  expect(read(rel)).not.toMatch(/--(muted|accent|on-accent)\s*:|var\(--(muted|accent|on-accent)\)|--color-(on-)?accent\b/)
 })
 
 test('page links in the KPIs lists and tables are 24 px targets', () => {

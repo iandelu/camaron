@@ -12,6 +12,10 @@ test('no raw colours', () => {
   expect(css.match(/#[0-9a-f]{3,8}\b|rgba?\(\s*\d/gi) ?? []).toEqual([])
 })
 
+test('the primary pair has its new names', () => {
+  expect(css).not.toMatch(/--color-(on-)?accent\b/)
+})
+
 // WCAG 2.4.7: a rule that drops the outline gives the focus another visible mark (a border or a shadow) itself.
 test('nothing hides the focus', () => {
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^}]*outline:\s*(?:none|0)\b[^}]*)\}/g)) {

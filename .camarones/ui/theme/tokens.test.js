@@ -45,9 +45,9 @@ test.each(['light', 'dark'])('text tokens reach 4.5:1 on the canvas (%s)', (them
   const t = tokens(theme)
   for (const fg of ['--color-ink', '--color-ink-soft', '--color-ink-dim', '--color-acento-texto',
                     '--color-estado-bien', '--color-estado-aviso', '--color-estado-mal'])
-    for (const bg of ['--color-canvas', '--color-canvas-elevated'])
+    for (const bg of ['--color-canvas', '--color-canvas-elevated', '--color-suave', '--color-lateral'])
       expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
-  expect(contrast(t['--color-on-accent'], t['--color-accent'])).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(t['--color-sobre-primario'], t['--color-primario'])).toBeGreaterThanOrEqual(4.5)
 })
 
 // The aurora hero carries small text (eyebrow, notes). Over its strongest stop, mixed over the canvas as app.css does
@@ -71,14 +71,51 @@ test('the dark block repeats under prefers-color-scheme', () => {
     .toEqual(declarations(block(css, ':root[data-theme="dark"]')))
 })
 
-// Camarón's corners are square, not Cofundo's pills (CAMARON.md, Radii).
-test('radii stay square', () => {
-  const radii = Object.entries(tokens('light')).filter(([name]) => /^--(radius|consola-radio)-/.test(name))
-  expect(radii.length).toBeGreaterThan(0)
-  for (const [name, value] of radii) {
-    const px = value.match(/^(\d+(?:\.\d+)?)(px|rem)$/)
-    expect(px, `${name}: ${value}`).not.toBeNull()
-    expect(px[2] === 'rem' ? Number(px[1]) * 16 : Number(px[1]), name).toBeLessThanOrEqual(6)
+// Rounder corners (the UI redesign): cards 12 px, controls 8 px, chips 6 px.
+test('the six radius tokens are 12, 8, 6, 12, 8, 6 px', () => {
+  const t = tokens('light')
+  expect(['--radius-tarjeta', '--radius-campo', '--radius-pildora', '--consola-radio-tarjeta', '--consola-radio-control',
+          '--consola-radio-chico'].map((n) => t[n])).toEqual(['12px', '8px', '6px', '12px', '8px', '6px'])
+})
+
+// shadcn's names are aliases of the theme's, declared once in :root so both themes follow them.
+test("shadcn's variables alias the theme tokens, and --radius is 0.5rem", () => {
+  const t = declarations(block(css, ':root {'))
+  const aliases = {
+    '--background': '--color-canvas', '--foreground': '--color-ink',
+    '--card': '--color-canvas-elevated', '--card-foreground': '--color-ink',
+    '--popover': '--color-canvas-elevated', '--popover-foreground': '--color-ink',
+    '--primary': '--color-primario', '--primary-foreground': '--color-sobre-primario',
+    '--secondary': '--color-suave', '--secondary-foreground': '--color-ink',
+    '--muted': '--color-suave', '--muted-foreground': '--color-ink-dim',
+    '--accent': '--color-suave', '--accent-foreground': '--color-ink',
+    '--destructive': '--color-estado-mal',
+    '--border': '--color-rule', '--input': '--color-rule-fuerte', '--ring': '--color-acento-texto',
+    '--chart-1': '--series', '--chart-2': '--ordinal-1', '--chart-3': '--ordinal-2', '--chart-4': '--ordinal-3', '--chart-5': '--ordinal-4',
+    '--sidebar': '--color-lateral', '--sidebar-foreground': '--color-ink', '--sidebar-border': '--color-rule',
+    '--sidebar-ring': '--color-acento-texto', '--sidebar-primary': '--color-primario',
+    '--sidebar-primary-foreground': '--color-sobre-primario', '--sidebar-accent': '--color-canvas-elevated',
+    '--sidebar-accent-foreground': '--color-ink',
+  }
+  for (const [name, token] of Object.entries(aliases)) expect(t[name], name).toBe(`var(${token})`)
+  expect(t['--radius']).toBe('0.5rem')
+})
+
+test('the soft, side and strong-rule colours and the primary pair are set in every theme block', () => {
+  const dark = {
+    '--color-primario': '#f2f1ec', '--color-sobre-primario': '#121211', '--color-suave': '#242422',
+    '--color-lateral': '#161615', '--color-rule-fuerte': 'rgba(242, 241, 236, 0.17)',
+  }
+  const light = {
+    '--color-primario': '#0a0a0a', '--color-sobre-primario': '#ffffff', '--color-suave': '#f2f2ef',
+    '--color-lateral': '#f3f3ef', '--color-rule-fuerte': 'rgba(10, 10, 10, 0.15)',
+  }
+  const media = block(css, '@media (prefers-color-scheme: dark)')
+  const blocks = [[':root {', light, css], [':root[data-theme="dark"]', dark, css],
+    [':root:not([data-theme="light"])', dark, media]]
+  for (const [head, expected, from] of blocks) {
+    const found = declarations(block(from, head))
+    for (const [name, value] of Object.entries(expected)) expect(found[name], `${head} ${name}`).toBe(value)
   }
 })
 
