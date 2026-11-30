@@ -38,8 +38,8 @@ test('the focus ring covers links, buttons, fields, folds and anything focusable
     expect(rule[1]).toContain(sel)
 })
 
-// WCAG 2.5.8: 24 × 24 px at least; the small button is the smallest control.
-test.each(['.cu-btn--sm', '.cu-crumbs a'])('%s is a 24 px target or more', (sel) => {
+// WCAG 2.5.8: 24 × 24 px at least; the small button is the smallest control, and a trust pill that links is one too.
+test.each(['.cu-btn--sm', '.cu-crumbs a', 'a.cu-trust'])('%s is a 24 px target or more', (sel) => {
   const body = read('ui.css').match(new RegExp(`${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`))[1]
   expect(parseFloat(body.match(/min-height:\s*([\d.]+)rem/)[1]) * 16).toBeGreaterThanOrEqual(24)
 })

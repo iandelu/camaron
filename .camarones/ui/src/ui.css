@@ -47,13 +47,15 @@ main[tabindex="-1"]:focus { outline: none; }
 .cu-chip--bad { color: var(--color-estado-mal); background: color-mix(in srgb, var(--color-estado-mal) 10%, var(--card)); }
 
 /* TrustPill (components.jsx): a page's trust, the same in every view. Draft is quiet (it is where every fresh project
-   starts), needs-reconfirm is the one that asks for a look, confirmed is green; the word is always there. */
+   starts), needs-reconfirm is the one that asks for a look, confirmed is green; the word is always there. The
+   transparent border keeps a draft pill's dashed one from changing the pill's size. */
 .cu-trust { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 1.375rem; padding: 0 .5rem;
             border: 1px solid transparent; border-radius: var(--consola-radio-chico); background: var(--secondary); font-size: .75rem;
             font-weight: 500; line-height: 1.2; color: var(--color-ink-soft); white-space: nowrap; text-decoration: none; }
 .cu-trust--confirmed { color: var(--color-estado-bien); background: color-mix(in srgb, var(--color-estado-bien) 10%, var(--card)); }
 .cu-trust--draft { background: transparent; border: 1px dashed var(--input); color: var(--muted-foreground); }
 .cu-trust--needs-reconfirm { color: var(--color-estado-aviso); background: color-mix(in srgb, var(--color-estado-aviso) 10%, var(--card)); }
+a.cu-trust { min-height: 1.5rem; }
 a.cu-trust:hover { border-color: currentColor; text-decoration: none; }
 
 .cu-keys { display: inline-flex; gap: .25rem; }
