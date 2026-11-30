@@ -466,7 +466,8 @@ bundled, nothing leaves the machine, licences allow internal use.
 
 - `.camarones/ui/components.json` (JavaScript, `tsx: false`, CSS variables on) and the components in
   `.camarones/ui/src/components/ui/*.jsx`; `ui/src/lib/utils.js` (`cn`); `ui/src/tailwind.css` (the Tailwind import,
-  the theme mapping onto `tokens.css`, and `@source` lines so both apps' classes and the kit's are found).
+  the theme mapping onto `tokens.css`, and the kit's own `@source` line). Each app's root is found by Tailwind's
+  automatic detection. No test file is scanned: the kit's are left out in `tailwind.css`, an app's in its `index.css`.
 - The kit has no `package.json`: its imports resolve from the app that builds, so the new packages join
   `uiResolve.dedupe` in `ui/vite.js` and both apps' dependencies.
 - Kit-level patterns on top of shadcn, in `ui/src`: `PageHeader`, `Figures` / `Figure`, `AttentionList`,
@@ -496,7 +497,12 @@ bundled, nothing leaves the machine, licences allow internal use.
   those names is renamed (the portal's `enter` and `pulse` become `pt-enter` and `pt-pulse`) and a test keeps the
   names apart.
 - Tailwind generates a utility for any bare word in the sources that is a utility's name (`grid`, `table`,
-  `hidden`, `outline`, `running`…), above the legacy layer: a test keeps legacy class names away from those words.
+  `hidden`, `outline`, `running`…), above the legacy layer. The word-list tests keep the kit's and the apps' own
+  class names away from those words, but they do not read vendor sheets. So each app's style test also reads its
+  committed build by layer (`ui/src/csslayers.js`) and allows a class in both `utilities` and `legacy` only from a
+  short list, each with its reason. That test also checks the layer order, that no utility is there only because a
+  test or the other app names it, and that the CSS asks nothing of another host. `visible` and `invisible` are
+  xterm's scrollbar classes, so `tailwind.css` stops them with `@source not inline`.
 - The kit's thirteen base components stay styled by their `cu-*` rules in `ui.css` (inside the `legacy` layer,
   before the apps' sheets, as today) until phase 4, and carry no `data-slot`, so the scoped reset never reaches
   them. Phase 0 rewrites those rules to the new look. They are not rebuilt on utilities while legacy screens use
@@ -591,6 +597,32 @@ with the rewritten guides.
 Each phase bumps `VERSIONS["kit"]` once (4.98.0 onward; 4.97.0 is the guardrails', merged 2026-11-23) and updates in the same commits: README (Spanish), the
 guides in en and es (`using`, `app`, `portal`, `internals`), the tour's strings, and the tutorial where a screen it
 shows changed. The guides get **shorter**: what a screen now says by itself leaves the guide.
+
+**Carried from phase 0's review** (2026-11-30). Phase 1 settles these before a screen leans on the kit:
+
+1. Run a `Hint` in the Electron window before any screen leans on it: on a page, inside a native `<dialog>`, and
+   beside a terminal. The desktop opens modals with `showModal`, and a tooltip portalled to `body` paints under the
+   top layer.
+2. An open `Hint` may announce its text twice: Radix adds its own description id beside `Hint`'s.
+3. Overlay and on-destructive tokens. With the palette off, `bg-black/50`, `text-white` and `bg-white` compile to
+   nothing, and shadcn's dialog, sheet and destructive button use them.
+4. A test that every class in `components/ui/` compiles to a rule.
+5. The scoped reset lacks `list-style`, `text-decoration`, `[hidden]` and pseudo-elements. A bare `border` on an
+   element without `data-slot` draws in `currentColor`.
+6. Type-scale tokens for 14, 20 and 28px.
+7. Reduced motion reaches `[data-slot]` elements only, and the desktop has no blanket rule. Assert the rule's place
+   on the committed build.
+8. `components.json`'s aliases are not import aliases. Run the shadcn CLI once in a scratch copy before relying on it.
+9. Smaller ones:
+   - a DOM test that the tooltip opens on hover and on focus;
+   - the class-name guard reads literal `className="…"` only;
+   - `audit` does not flag a key that is in both lists, nor a duplicate;
+   - a one-command refresh of `words.json`;
+   - a cross-reference in DESIGN.md where Big Shoulders is said to carry page titles.
+
+Phase 4 (the portal) takes one more. A project's doc page keeps the `class` attributes of its raw HTML
+(`portal/app/src/content/doc.js`). So a page whose HTML carries a class named like a generated utility (`hidden`,
+`container`) now takes that utility's style.
 
 ## 10. Calls I made, what is left to the builder, risks
 

@@ -77,6 +77,18 @@ says otherwise, these win.
   shadcn's components come in with each redesigned screen (phases 1–4).
 - The push and the Linux-CI comparison (Task 1, step 9) happen once, after Task 5. The screenshot comparisons are
   run by the controller after each task that changes the look, old build against new on the same day and machine.
+- **What each build scans** (2026-11-30, the whole-branch review). Task 1's three `@source` lines go: `tailwind.css`
+  keeps the kit's `@source "./"`, and Tailwind's automatic detection finds each app's root. No test file is scanned:
+  the kit's are left out in `tailwind.css`, each app's in its `index.css`.
+- **The word lists are not the whole guard** (2026-11-30). They miss vendor sheets: xterm's scrollbar classes
+  `visible` and `invisible` lost to utilities of the same name. `tailwind.css` now stops both with
+  `@source not inline`.
+- **Each app's style test reads its committed build** (2026-11-30), through `ui/src/csslayers.js`. It checks the
+  layer order and allows a class in both `utilities` and `legacy` only from a list with reasons. It also checks that
+  every utility is named by a file the app ships, and that the CSS has no remote URL or `@import`.
+- **Review Focus 5 named a test that does not check third-party URLs** (2026-11-30).
+  `test_nothing_outside_the_build` checks a path that climbs out of the build. The build test above now checks the
+  CSS for URLs to another host.
 
 ---
 
