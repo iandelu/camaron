@@ -92,7 +92,9 @@ it is), dialogs that ask for a decision, the chat, the Guide. One word per conce
   and no `dark:` utility: the tokens already change with the theme.
 - **`data-slot`**: every part built on utilities (shadcn's components in `ui/src/components/ui/`) carries
   `data-slot`; the `cu-*` components (`Button`, `Card`, `Chip`, `Aviso`, `Field`, `Breadcrumbs`…) never do. The
-  scoped reset reaches parts through that attribute, so adding it to a `cu-*` part changes how it looks.
+  scoped reset reaches parts through that attribute, so adding it to a `cu-*` part changes how it looks. A Radix
+  `…Trigger asChild` copies its `data-slot` onto its child, so one around a `cu-*` part must keep it off; `Hint`
+  already does.
 - **Legacy CSS lives in the `legacy` cascade layer until phase 4.** Both apps import `@camaron/ui/tailwind.css`
   first (it fixes the order `theme, legacy, base, components, utilities`) and every old sheet, the libraries' own
   (xyflow, xterm) included, with `layer(legacy)`. A legacy keyframe or class name never shares a name with Tailwind's
