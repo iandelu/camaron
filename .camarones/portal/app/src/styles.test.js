@@ -103,3 +103,23 @@ test('no legacy keyframes carry a name Tailwind defines', () => {
     for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) expect(taken, `${rel} ${name}`).not.toContain(name)
   }
 })
+
+// A class of a legacy sheet that equals a bare-word Tailwind utility is a utility too, and utilities beat the legacy layer.
+test('no class of the portal equals a bare-word Tailwind utility', () => {
+  const bare = ['absolute', 'relative', 'fixed', 'static', 'sticky', 'block', 'inline', 'flex', 'grid', 'table', 'contents',
+    'hidden', 'visible', 'invisible', 'collapse', 'container', 'truncate', 'italic', 'underline', 'uppercase', 'lowercase',
+    'capitalize', 'border', 'outline', 'ring', 'shadow', 'blur', 'grayscale', 'invert', 'sepia', 'filter', 'transition',
+    'transform', 'resize', 'grow', 'shrink', 'isolate', 'ordinal', 'antialiased', 'paused', 'running']
+  const sheets = ['./portal.css', './styles.css', './shell/shell.css', './views/views.css']
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+  // running: the portal's own class sets no property the utility sets, so nothing of it changes
+  const allowed = (rel, c) => rel === './styles.css' && c === 'running'
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  for (const file of walk(root).filter((f) => /\.jsx$/.test(f) && !/\.test\.jsx$/.test(f)))
+    for (const [, value] of readFileSync(file, 'utf-8').matchAll(/className="([^"]*)"/g))
+      expect(value.split(/\s+/).filter((c) => bare.includes(c)), file).toEqual([])
+  for (const rel of sheets)
+    expect([...read(rel).matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]).filter((c) => bare.includes(c) && !allowed(rel, c)), rel).toEqual([])
+})

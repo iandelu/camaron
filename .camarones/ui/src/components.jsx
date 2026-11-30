@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n/index.js'
+import { Icon } from './icons.jsx'
 
 // The kit's base components: markup and classes only (ui.css), so the portal and the desktop app look like one
 // product. Rules from CAMARON.md live here once: one filled button per block, a state is a word, no dead-end copy.
@@ -108,7 +109,7 @@ export function Breadcrumbs({ items, lang }) {
       <ol>
         {items.map((it, i) => i < items.length - 1
           ? <li key={i}>{it.href ? <a href={it.href}>{it.label}</a> : <span>{it.label}</span>}
-              <span className="cu-crumbs-sep" aria-hidden="true">→</span></li>
+              <span className="cu-crumbs-sep" aria-hidden="true"><Icon name="next" size={14} /></span></li>
           : <li key={i}><span aria-current="page">{it.label}</span></li>)}
       </ol>
     </nav>

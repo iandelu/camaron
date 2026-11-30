@@ -98,3 +98,47 @@ test('no legacy keyframes carry a name Tailwind defines', () => {
     for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) expect(taken, `${rel} ${name}`).not.toContain(name)
   }
 })
+
+// The look of the thirteen components (phase 0 of the redesign): values the apps' own sheets build on.
+test.each([
+  ['.cu-btn', /min-height:\s*2rem/], ['.cu-btn', /border-radius:\s*var\(--consola-radio-control\)/],
+  ['.cu-btn--sm', /min-height:\s*1\.75rem/], ['.cu-card', /border-radius:\s*var\(--consola-radio-tarjeta\)/],
+  ['.cu-chip', /border-radius:\s*var\(--consola-radio-chico\)/], ['.cu-input', /min-height:\s*2rem/],
+])('%s has its new look', (sel, decl) => {
+  const body = read('ui.css').match(new RegExp(`(?:^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`))[1]
+  expect(body).toMatch(decl)
+})
+
+test('a chip is a soft fill with no border', () => {
+  const body = read('ui.css').match(/(?:^|\n)\.cu-chip\s*\{([^}]*)\}/)[1]
+  expect(body).toMatch(/border:\s*0/)
+})
+
+// The scoped reset of tailwind.css reaches [data-slot]; on a component styled by ui.css it would wipe those rules.
+test('the thirteen components carry no data-slot', () => {
+  expect(read('components.jsx')).not.toContain('data-slot')
+})
+
+test.each(['components/ui/tooltip.jsx', 'hint.jsx', 'icons.jsx'])('%s takes colours from the theme keys only', (f) => {
+  const src = read(f)
+  expect(src).not.toMatch(/dark:/)
+  expect(src.match(/#[0-9a-f]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d|-\[#/gi) ?? []).toEqual([])
+  expect(src).not.toMatch(/outline-(none|hidden)/)
+})
+
+// A class of a legacy sheet that equals a bare-word utility is a utility too, and utilities beat the legacy layer.
+const BARE_UTILITIES = ['absolute', 'relative', 'fixed', 'static', 'sticky', 'block', 'inline', 'flex', 'grid', 'table',
+  'contents', 'hidden', 'visible', 'invisible', 'collapse', 'container', 'truncate', 'italic', 'underline', 'uppercase',
+  'lowercase', 'capitalize', 'border', 'outline', 'ring', 'shadow', 'blur', 'grayscale', 'invert', 'sepia', 'filter',
+  'transition', 'transform', 'resize', 'grow', 'shrink', 'isolate', 'ordinal', 'antialiased', 'paused', 'running']
+
+test('no class of the kit equals a bare-word Tailwind utility', () => {
+  const allowed = ['sr-only']
+  const css = read('ui.css')
+  const selectors = [...css.matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1])
+  expect(selectors.filter((c) => BARE_UTILITIES.includes(c) && !allowed.includes(c))).toEqual([])
+  for (const f of files.filter((n) => n.endsWith('.jsx'))) {
+    const tokens = [...read(f).matchAll(/className="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))
+    expect(tokens.filter((c) => BARE_UTILITIES.includes(c)), f).toEqual([])
+  }
+})
