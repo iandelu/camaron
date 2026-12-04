@@ -15,7 +15,8 @@ things are; this one fixes **how each screen reads and looks**. Its places, addr
 stay.
 
 **Status (2026-12-04).** Phase 0 is merged into `main`, without a pull request, on the user's word. No screen has
-changed its structure yet. §9 gives each phase's state and what is pending.
+changed its structure yet. §9 gives each phase's state and what is pending. On 2026-12-04 the Plan view left this
+design: the plan becomes steps with Copy prompt on the Summary (`2026-12-04-plan-as-steps-design.md`).
 
 ## 1. Intent
 
@@ -80,6 +81,7 @@ explorer, the code graph and xterm internals; the first-run wizard's steps and l
 | How to build | Left to me; my pick is §3's B |
 | This document | **Approved 2026-11-23**, after the builder check and the corrections of §11 |
 | Timing against the 2026-11-17 freeze | **Phases 0–2 start now** (foundation, shell, and Quality, Docs, Board); phases 3–4 wait until P2 (`camaron change`) is done; the core goes first when both compete for a session |
+| The Plan view (2026-12-04) | **It goes.** The plan becomes optional steps with Copy prompt, and Camarón stops launching agents for it (`2026-12-04-plan-as-steps-design.md`). Phase 1 drops the view; phase 2 turns the Summary's Next step card into the step list |
 
 ## 2. Constraints
 
@@ -217,6 +219,7 @@ space); forms and settings cap at 720–1180 px; reading pages keep 720 px of te
 | Jobs | A bar across the bottom and a status bar | **Activity** at the foot of the sidebar: a dot and one line ("Nothing running" / the first running job, "+N"); it opens a sheet with the running jobs, the last six, their output and Stop. A job that ends raises a toast. The kit's version moves to Settings › Kit and to Activity's `Hint` |
 | Header | Brand, breadcrumbs, View portal, search, `⋯` | Breadcrumbs, search (`⌘K` / `Ctrl K`), **Portal ↗**, `⋯` (the app menu, unchanged). The header is still the window's title bar |
 
+- Flow nests one view, Summary: the Plan view goes (plan-as-steps spec §6.3), and `#/flow/plan` lands on the Summary.
 - Under about 1000 px the sidebar collapses to icons with tooltips; the counts stay as dots.
 - The `g` shortcuts and their aliases are unchanged; a place's tooltip shows its letters.
 - Tour targets keep their names where the element survives (`nav-<place>`, `find`, `portal`, `menu`); `rail` now
@@ -245,13 +248,13 @@ id its home place (the docs' freshness and review rows → Docs; every other row
 - **Header**: the project's name; a pill for the team ("Up to date with the team · 3 min ago", or what the catch-up
   left, with its button when it needs one).
 - **Next step** card: left, the step (its short title, its id, its position "12 of 17") with **one primary button**
-  (what today's table of buttons decides), the agent picker when the step is an agent's, and "See the plan"; right,
+  (Copy prompt for an agent step, the kit's own button for the others; the agent picker and "See the plan" go); right,
   **the plan as one bar split by phase**, each phase's name and "done / total" under it, the current phase in ink.
   The phases are the plan's own (`phase` 0–7 of `units.yaml`, what the Plan's Phases view groups by). Today they
   only have numbers ("Phase 3"); they gain names, kept with the kit's strings in es and en and used by the Plan's
   Phases view too: 0 Prepare, 1 Discover, 2 Interview, 3 Repos, 4 Architecture and domain, 5 Flows, 6 Translate,
   7 Deliver. A phase with no unit in this plan is not drawn. The canvas shows five invented names; this list wins.
-- **Figures**: To review (drafts) · Agents (running, units ready) · Quality (to attend) · Board (in progress,
+- **Figures**: To review (drafts) · Steps (ready, in progress) · Quality (to attend) · Board (in progress,
   blocked). Each links to its place.
 - **Repos**: one card per repo — name, stack as one muted line, state chip; three small figures divided by hairlines
   (coverage as a plain 0–100 bar, `—` when the repo has no report; vulnerabilities as a severity bar; docs up to
@@ -261,13 +264,10 @@ id its home place (the docs' freshness and review rows → Docs; every other row
 
 ### 5.4 Flow › Plan and a repo's page
 
-- **Plan** keeps everything it does. Header: "Plan", run state chip, and the run controls as a toolbar (Run the
-  ready ones, Autopilot, Stop while running, and "Options" as a popover with concurrency, caps and interviews).
-  Figures: Done (the phase bar) · Running · Need you · Cost. The three views stay a segmented control; **the view
-  called "Board" is renamed "Columns"** (label only, es "Columnas") so it stops sharing a name with the Board place.
-  The colour legend goes: each unit carries its state as a chip. "Keep it up to date" becomes the toolbar button
-  "Update docs". "Plan from 0" (cost) stays below the units. "Start the documentation again" moves into the `⋯` menu
-  as two destructive entries with today's preview and dialog.
+- **The Plan view goes** (2026-12-04, plan-as-steps spec §6.3). Its parts move in phase 1: Cost becomes a Summary
+  figure, "Keep it up to date" becomes "Copy prompt: update the docs" in the Next step card's menu, and "Start the
+  documentation again" goes to the `⋯` menu as two destructive entries with today's preview and dialog. Phase 2 turns
+  the Next step card into the step list, with the module chips above it.
 - **A repo's page** keeps its bento and its links. Fixes: the stack is one row of compact pills that never break a
   word; the sentence under it becomes the header's `Hint`; tiles in one row hold similar amounts (Activity and
   Libraries share a row at equal height; an empty tile says what will appear and how); "0 points in 2 readings" is a
@@ -593,9 +593,9 @@ with the rewritten guides.
 | Phase | Ships | Done when | State (2026-12-04) |
 |---|---|---|---|
 | **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed | Merged. The Linux build comparison is read on `main`'s CI. |
-| **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures | Pending. No plan yet. |
-| **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness | the three screens match the canvas; no control lost; their sentence keys are off the allowlist | Pending. No plan yet. |
-| **3 · The rest of the app** | §5.3, §5.4, §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) | Pending. Waits for P2. |
+| **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted; no Plan view, the Next step card copies the prompt, and Cost, Update docs and Reset leave the Plan (§5.4) | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures | Pending. No plan yet. |
+| **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness; the Summary's step list and module chips (plan-as-steps spec §6.3) | the three screens match the canvas; no control lost; their sentence keys are off the allowlist | Pending. No plan yet. |
+| **3 · The rest of the app** | the rest of §5.3, a repo's page (§5.4), §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) | Pending. Waits for P2. |
 | **4 · Portal and clean-up** | §6; the shared board and health in the portal; legacy CSS deleted (§7.3); guides and README final | the portal has five tabs and every old address lands; the static export works offline; every long string of both apps has a kind | Pending. Waits for P2. |
 
 Each phase bumps `VERSIONS["kit"]` once (4.98.0 onward; 4.97.0 is the guardrails', merged 2026-11-23) and updates in the same commits: README (Spanish), the
@@ -615,7 +615,6 @@ Still to read on `main`'s first CI run:
 Not checked in phase 0. Phase 1's first task checks them:
 
 - a `Hint`, or any Radix overlay, in the Electron window (item 1 of the list below);
-- a terminal on the Plan's canvas under the new layer order;
 - the hub window;
 - hover and focus states, which the screenshot pass did not capture;
 - a `Hint` with a real screen reader (item 2 of the list below).
@@ -626,8 +625,8 @@ P2 (`camaron change`), as settled in §11.
 **Carried from phase 0's review** (2026-11-30). Phase 1 settles these before a screen leans on the kit:
 
 1. Run a `Hint` in the Electron window before any screen leans on it: on a page, inside a native `<dialog>`, and
-   beside a terminal. The desktop opens modals with `showModal`, and a tooltip portalled to `body` paints under the
-   top layer.
+   the hub window. The desktop opens modals with `showModal`, and a tooltip portalled to `body` paints under the
+   top layer. (The terminal case is dropped: the terminals go in track C3.)
 2. An open `Hint` may announce its text twice: Radix adds its own description id beside `Hint`'s.
 3. Overlay and on-destructive tokens. With the palette off, `bg-black/50`, `text-white` and `bg-white` compile to
    nothing, and shadcn's dialog, sheet and destructive button use them.
