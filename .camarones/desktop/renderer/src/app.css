@@ -27,7 +27,7 @@ a { color: var(--color-acento-texto); }
 .dk-proj { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; flex: none;
            border: 1px solid var(--color-rule); border-radius: var(--consola-radio-control); background: var(--color-canvas-elevated);
            color: var(--color-ink-soft); font: 600 var(--text-meta) var(--font-sans); text-decoration: none; cursor: pointer; }
-.dk-proj.on { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.dk-proj.on { background: var(--color-primario); color: var(--color-sobre-primario); border-color: var(--color-primario); }
 .dk-proj.add { border-style: dashed; }
 .dk-proj:hover:not(.on, :disabled) { color: var(--color-ink); border-color: var(--color-ink-dim); }
 .dk-proj:disabled { color: var(--color-ink-dim); border-style: dotted; cursor: default; }
@@ -97,8 +97,8 @@ button.dk-hchip:hover { border-color: var(--tone); }
 .dk-wiki-status { min-height: 1.5em; color: var(--color-ink-soft); overflow-wrap: anywhere; }
 .dk-wiki-word { color: var(--state); }
 .dk-wiki.is-generating .dk-wiki-word { color: var(--color-ink); }
-.dk-wiki .cu-btn--primary .cu-thinking { --cu-think-base: color-mix(in srgb, var(--color-on-accent) 72%, var(--color-accent));
-  --cu-think-glint: var(--color-on-accent); }
+.dk-wiki .cu-btn--primary .cu-thinking { --cu-think-base: color-mix(in srgb, var(--color-sobre-primario) 72%, var(--color-primario));
+  --cu-think-glint: var(--color-sobre-primario); }
 /* the unanswered questions (sections/DocsMisses.jsx): one row each, the question taking the room (it wraps), then its count and two small buttons */
 .dk-misses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 .dk-miss { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -574,7 +574,7 @@ button.dk-hchip:hover { border-color: var(--tone); }
                  font: 500 var(--text-meta)/1 var(--font-sans); cursor: pointer;
                  transition: background-color var(--duration-quick) var(--ease-out-soft), color var(--duration-quick) var(--ease-out-soft); }
 .dk-adr-filter:hover { color: var(--color-ink); border-color: var(--color-ink-dim); }
-.dk-adr-filter[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.dk-adr-filter[aria-pressed="true"] { background: var(--color-primario); border-color: var(--color-primario); color: var(--color-sobre-primario); }
 .dk-adr-n { font: 500 var(--text-micro) var(--font-mono); opacity: .7; }
 .dk-adr-find { position: relative; display: flex; align-items: center; min-width: 0; }
 .dk-adr-find > span { position: absolute; left: .6rem; font-size: 1.05rem; line-height: 1; color: var(--color-ink-dim); pointer-events: none; }

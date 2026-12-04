@@ -1,0 +1,4 @@
+@import "@camaron/ui/tailwind.css";
+@import "@camaron/ui/ui.css" layer(legacy);
+@import "./app.css" layer(legacy);
+@source not "./**/*.test.*";

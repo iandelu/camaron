@@ -1,6 +1,9 @@
 // The shared kit, imported as @camaron/ui by the portal and the desktop app. Styles: ui.css (the tokens come from
 // theme/tokens.css, linked by each app).
 export { Aviso, Brand, Breadcrumbs, Button, Card, Chip, EmptyState, Field, Keys, Skeleton, SkipLink, Thinking, TrustPill } from './components.jsx'
+export { Hint } from './hint.jsx'
+export { ICONS, Icon } from './icons.jsx'
+export { cn } from './lib/utils.js'
 export { Bars, HBars, SegBar, Sparkline } from './charts.jsx'
 export { barScale, hbarWidths, segmentParts, sparkGeometry } from './charts.js'
 export { HealthBoard } from './health.jsx'

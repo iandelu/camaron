@@ -43,6 +43,30 @@ test('TrustPill: one look per trust level, always with its word, a link when it 
   expect(() => html(<TrustPill trust="confirmed" />)).toThrow(/word/)
 })
 
+// A Hint's trigger reaches the root through the props a component does not name; the component's own class and
+// role still win, so a caller's markup is the same as before.
+test.each([
+  ['Brand', (p) => <Brand href="#/" {...p} />],
+  ['Chip', (p) => <Chip {...p}>Inglés</Chip>],
+  ['TrustPill', (p) => <TrustPill trust="draft" {...p}>Borrador</TrustPill>],
+  ['a linked TrustPill', (p) => <TrustPill trust="draft" href="#/review" {...p}>Borrador</TrustPill>],
+  ['Keys', (p) => <Keys keys={['K']} {...p} />],
+  ['Aviso', (p) => <Aviso tone="error" title="Falló" {...p} />],
+  ['EmptyState', (p) => <EmptyState title="Vacío" action={<Button>Nueva</Button>} {...p} />],
+])('%s passes the props it does not name to its root, under its own', (_, draw) => {
+  const root = html(draw({ 'aria-describedby': 'h1', 'data-state': 'closed', className: 'otra' })).match(/^<[^>]*>/)[0]
+  expect(root).toContain('aria-describedby="h1"')
+  expect(root).toContain('data-state="closed"')
+  expect(root).toMatch(/ class="cu-[\w-]+(?: cu-[\w-]+)*"/)
+  expect(root).not.toContain('otra')
+})
+
+test('an error Aviso stays an alert whatever role it is passed', () => {
+  const root = html(<Aviso tone="error" title="Falló" role="none" />).match(/^<[^>]*>/)[0]
+  expect(root).toContain('role="alert"')
+  expect(root).not.toContain('role="none"')
+})
+
 test('Keys renders one kbd per key', () => {
   expect(html(<Keys keys={['Ctrl', 'K']} />)).toBe('<span class="cu-keys"><kbd class="cu-kbd">Ctrl</kbd><kbd class="cu-kbd">K</kbd></span>')
 })
@@ -90,13 +114,13 @@ test('Field binds its label and shows the CLI flag as a hint', () => {
 test('Breadcrumbs: a nav, links up to the current page, which is marked', () => {
   const out = html(<Breadcrumbs lang="es" items={[{ label: 'Docs', href: '#/docs' }, { label: 'Visitas' }]} />)
   expect(out).toMatch(/^<nav class="cu-crumbs" aria-label="Ruta"><ol>/)
-  expect(out).toContain('<li><a href="#/docs">Docs</a><span class="cu-crumbs-sep" aria-hidden="true">→</span></li>')
+  expect(out).toMatch(/<li><a href="#\/docs">Docs<\/a><span class="cu-crumbs-sep" aria-hidden="true"><svg [^>]*>.*?<\/svg><\/span><\/li>/)
   expect(out).toContain('<li><span aria-current="page">Visitas</span></li>')
 })
 
 test('Breadcrumbs: a step without an address is text, not a dead link', () => {
   const out = html(<Breadcrumbs items={[{ label: 'Dominio' }, { label: 'Visitas' }]} />)
-  expect(out).toContain('<li><span>Dominio</span><span class="cu-crumbs-sep" aria-hidden="true">→</span></li>')
+  expect(out).toMatch(/<li><span>Dominio<\/span><span class="cu-crumbs-sep" aria-hidden="true"><svg [^>]*>.*?<\/svg><\/span><\/li>/)
   expect(out).not.toContain('<a')
 })
 
@@ -104,4 +128,11 @@ test('Breadcrumbs: a step without an address is text, not a dead link', () => {
 test('Thinking runs the loading shimmer over its words', () => {
   expect(html(<Thinking>Pensando…</Thinking>)).toBe('<span class="cu-thinking">Pensando…</span>')
   expect(html(<Thinking timer>Pensando…</Thinking>)).toBe('<span class="cu-thinking">Pensando…</span>')
+})
+
+test('the breadcrumb separator is an icon, hidden from assistive technology', () => {
+  const out = html(<Breadcrumbs items={[{ label: 'petclinic', href: '#/' }, { label: 'Calidad' }]} />)
+  expect(out).not.toContain('→')
+  expect(out).toMatch(/<span class="cu-crumbs-sep" aria-hidden="true"><svg [^>]*width="14"/)
+  expect(out).toContain('<span aria-current="page">Calidad</span>')
 })

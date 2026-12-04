@@ -5,7 +5,7 @@
 // back to the pilot (lib/takeover.py).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Background, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
+import './canvas-vendor.css'
 import { Aviso, Button, fmtDuration, money } from '@camaron/ui'
 import { atBottom, canvasKey, clockRuns, emptyFeed, feed, followRun, frontZoom, GLYPH, layout, neighbour, openUnits, place, takeable, withYou } from '../canvas.js'
 import { useTheme } from '../hooks.js'

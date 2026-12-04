@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { UI, camaronTheme, uiResolve } from '../../ui/vite.js'
 
 // The portal (served by `camaron up` at /, exported by `camaron portal`); the build is committed so users never need
@@ -7,7 +8,7 @@ import { UI, camaronTheme, uiResolve } from '../../ui/vite.js'
 // Output goes to app-build/, not dist/: the kit installer skips dist folders.
 export default defineConfig({
   base: './',
-  plugins: [react(), camaronTheme()],
+  plugins: [react(), tailwindcss(), camaronTheme()],
   resolve: uiResolve,
   build: { outDir: '../app-build', emptyOutDir: true, manifest: true, sourcemap: false },
   server: { proxy: { '/api': 'http://127.0.0.1:8080' }, fs: { allow: ['.', UI] } },

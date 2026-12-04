@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
+import { classesByLayer } from '@camaron/ui/csslayers.js'
 
 // The app's own CSS takes every colour from the theme and keeps the focus ring of the shared kit (ui/src/ui.css).
 const css = readFileSync(new URL('./app.css', import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -8,6 +11,10 @@ const px = (body, prop) => parseFloat((body.match(new RegExp(`(?:^|[\\s;])${prop
 
 test('no raw colours', () => {
   expect(css.match(/#[0-9a-f]{3,8}\b|rgba?\(\s*\d/gi) ?? []).toEqual([])
+})
+
+test('the primary pair has its new names', () => {
+  expect(css).not.toMatch(/--color-(on-)?accent\b/)
 })
 
 // WCAG 2.4.7: a rule that drops the outline gives the focus another visible mark (a border or a shadow) itself.
@@ -268,4 +275,98 @@ test('the repo chip leaves a gap before its clear control', () => {
 test('presenting a review passes through the chat\'s grid and hides the panel', () => {
   expect(css).toMatch(/\.dk-docs:has\(\.dk-present\)\s*\{[^}]*display:\s*contents/)
   expect(css).toMatch(/\.dk:has\(\.dk-present\) \.dk-chat\s*\{[^}]*display:\s*none/)
+})
+
+// Tailwind's layers: index.css is the one stylesheet main.jsx imports; the legacy sheets sit in their own layer, the
+// libraries' sheets in that layer too, so specificity and order decide as before, so a utility always beats them.
+const src = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf-8')
+
+test('index.css imports the Tailwind sheet first and every legacy sheet in the legacy layer', () => {
+  const imports = [...src('./index.css').matchAll(/@import\s+"([^"]+)"([^;]*);/g)].map((m) => [m[1], m[2].trim()])
+  expect(imports[0][0]).toMatch(/tailwind\.css$/)
+  expect(imports.slice(1)).toEqual([[expect.stringMatching(/ui\.css$/), 'layer(legacy)'], ['./app.css', 'layer(legacy)']])
+})
+// Tailwind scans this app's root by itself; a word only a test names must not become a utility of the build.
+test('index.css keeps the app\'s test files out of the class scan', () => {
+  expect(src('./index.css')).toContain('@source not "./**/*.test.*";')
+})
+test.each(['./sections/canvas-vendor.css', './sections/terms-vendor.css'])('%s is one import in the legacy layer', (rel) => {
+  expect(src(rel).replace(/\/\*[\s\S]*?\*\//g, '').trim()).toMatch(/^@import "[^"]+\.css" layer\(legacy\);$/)
+})
+test('no module imports a stylesheet but index.css and the vendor wrappers', () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  for (const file of walk(root).filter((f) => /\.jsx?$/.test(f) && !/\.test\.jsx?$/.test(f)))
+    for (const [, spec] of readFileSync(file, 'utf-8').matchAll(/import\s+['"]([^'"]+\.css)['"]/g))
+      expect(spec, file).toMatch(/^\.\/index\.css$|-vendor\.css$/)
+})
+
+// Keyframe names are global: Tailwind's theme and tw-animate-css define these, and an unlayered one beats a legacy one.
+test('no legacy keyframes carry a name Tailwind defines', () => {
+  const taken = ['spin', 'ping', 'pulse', 'bounce', 'enter', 'exit', 'accordion-down', 'accordion-up', 'collapsible-down', 'collapsible-up', 'caret-blink']
+  for (const rel of ['./app.css']) {
+    const css = readFileSync(new URL(rel, import.meta.url), 'utf-8')
+    for (const [, name] of css.matchAll(/@keyframes\s+([\w-]+)/g)) expect(taken, `${rel} ${name}`).not.toContain(name)
+  }
+})
+
+// A class of a legacy sheet that equals a bare-word Tailwind utility is a utility too, and utilities beat the legacy layer.
+test('no class of the app equals a bare-word Tailwind utility', () => {
+  const bare = ['absolute', 'relative', 'fixed', 'static', 'sticky', 'block', 'inline', 'flex', 'grid', 'table', 'contents',
+    'hidden', 'visible', 'invisible', 'collapse', 'container', 'truncate', 'italic', 'underline', 'uppercase', 'lowercase',
+    'capitalize', 'border', 'outline', 'ring', 'shadow', 'blur', 'grayscale', 'invert', 'sepia', 'filter', 'transition',
+    'transform', 'resize', 'grow', 'shrink', 'isolate', 'ordinal', 'antialiased', 'paused', 'running']
+  const sheets = ['./app.css']
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const allowed = () => false
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  for (const file of walk(root).filter((f) => /\.jsx$/.test(f) && !/\.test\.jsx$/.test(f)))
+    for (const [, value] of readFileSync(file, 'utf-8').matchAll(/className="([^"]*)"/g))
+      expect(value.split(/\s+/).filter((c) => bare.includes(c)), file).toEqual([])
+  for (const rel of sheets)
+    expect([...read(rel).matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]).filter((c) => bare.includes(c) && !allowed(rel, c)), rel).toEqual([])
+})
+
+// The committed build as the browser gets it (the entry's sheet, then the chunks'), read by cascade layer. CI rebuilds
+// it and compares, so what holds here holds for what ships.
+const BUILD = fileURLToPath(new URL('../../renderer-build/assets/', import.meta.url))
+const builtCss = readdirSync(BUILD).filter((f) => f.endsWith('.css'))
+  .sort((a, b) => Number(b.startsWith('index-')) - Number(a.startsWith('index-')))
+  .map((f) => readFileSync(join(BUILD, f), 'utf-8')).join('\n')
+const layers = classesByLayer(builtCss)
+
+// A class rule outside every layer would beat them all; it would show here as a layer named ''.
+test('the build declares the cascade layers in their order', () => {
+  const names = [...layers.keys()]
+  expect(names[0] === 'properties' ? names.slice(1) : names).toEqual(['theme', 'legacy', 'base', 'components', 'utilities'])
+})
+
+// A utility beats a legacy or vendor class of the same name (xterm's and xyflow's sheets are legacy too).
+const SHARED = [
+  'sr-only', // the kit's own rule (ui.css) and the utility say the same
+]
+test('a utility shares its name with a legacy or vendor class only where both say the same', () => {
+  const legacy = layers.get('legacy')
+  expect([...layers.get('utilities')].filter((c) => legacy.has(c)).sort()).toEqual(SHARED)
+})
+
+test('the build\'s CSS asks nothing of another host', () => {
+  const css = builtCss.replace(/\/\*[\s\S]*?\*\//g, '')
+  expect(css.match(/url\(\s*['"]?\s*(?:https?:|\/\/)[^)]*\)/gi) ?? []).toEqual([])
+  expect(css.match(/@import\b[^;]*/g) ?? []).toEqual([])
+})
+
+// Tailwind scans this app's root and the kit's src, never a test or a stylesheet: a utility no such file names is there
+// because a test or the portal names it (as shadow and ease-in-out were).
+test('every utility of the build is named by a file this app ships', () => {
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.name === 'node_modules' ? [] : e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  const roots = ['..', '../../../ui/src'].map((rel) => fileURLToPath(new URL(rel, import.meta.url)))
+  const sources = roots.flatMap(walk).filter((f) => !/\.test\.|\.css$|package-lock\.json$/.test(f))
+    .map((f) => readFileSync(f, 'utf-8')).join('\n')
+  const named = (c) => new RegExp(`(?<![\\w-])${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(sources)
+  expect([...layers.get('utilities')].filter((c) => !named(c))).toEqual([])
 })

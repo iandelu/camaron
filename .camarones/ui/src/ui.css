@@ -11,7 +11,7 @@
 
 /* Skip to the content (WCAG 2.4.1): first in the page, off screen until the keyboard reaches it. */
 .cu-skip { position: absolute; left: .75rem; top: .5rem; z-index: 1000; transform: translateY(-200%); padding: .5rem .9rem;
-           border-radius: var(--consola-radio-control); background: var(--color-accent); color: var(--color-on-accent);
+           border-radius: var(--consola-radio-control); background: var(--color-primario); color: var(--color-sobre-primario);
            font: 500 var(--text-body-sm)/1.2 var(--font-sans); text-decoration: none; }
 .cu-skip:focus { transform: none; }
 /* where it lands: a landmark, not a control, so no ring around the whole page */
@@ -23,48 +23,52 @@ main[tabindex="-1"]:focus { outline: none; }
 .cu-brand-sub { font-size: var(--text-micro); color: var(--color-ink-dim); letter-spacing: .04em; margin-top: 2px;
                 max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.cu-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem;
-          padding: 0 1rem; border: 1px solid var(--color-rule); border-radius: var(--consola-radio-control);
-          background: var(--color-canvas-elevated); color: var(--color-ink); font: 500 var(--text-body-sm)/1 var(--font-sans);
+.cu-btn { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2rem;
+          padding: 0 .75rem; border: 1px solid var(--input); border-radius: var(--consola-radio-control);
+          background: var(--card); color: var(--foreground); font: 500 var(--text-meta)/1 var(--font-sans);
           text-decoration: none; cursor: pointer; box-sizing: border-box;
           transition: background-color var(--duration-quick) var(--ease-out-soft); }
-.cu-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-canvas); }
-.cu-btn--primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
-.cu-btn--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent); opacity: .88; }
+.cu-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--accent); }
+.cu-btn--primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.cu-btn--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--primary); opacity: .9; }
 .cu-btn--ghost { background: transparent; border-color: transparent; color: var(--color-ink-soft); }
-.cu-btn--danger { background: transparent; border-color: currentColor; color: var(--color-estado-mal); }
-.cu-btn--sm { min-height: 2rem; padding: 0 .75rem; font-size: var(--text-meta); }
+.cu-btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { background: var(--accent); }
+.cu-btn--danger { background: transparent; border-color: currentColor; color: var(--destructive); }
+.cu-btn--sm { min-height: 1.75rem; padding: 0 .625rem; font-size: var(--text-meta); }
 .cu-btn:disabled, .cu-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .cu-btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 
-.cu-chip { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 .5rem; border: 1px solid var(--color-rule);
-           border-radius: var(--consola-radio-chico); background: var(--color-canvas-elevated); font-size: var(--text-meta);
+.cu-chip { display: inline-flex; align-items: center; min-height: 1.375rem; padding: 0 .5rem; border: 0;
+           border-radius: var(--consola-radio-chico); background: var(--secondary); font-size: .75rem; font-weight: 500;
            color: var(--color-ink-soft); }
-.cu-chip--ok { color: var(--color-estado-bien); }
-.cu-chip--warn { color: var(--color-estado-aviso); }
-.cu-chip--info { color: var(--color-acento-texto); }
-.cu-chip--bad { color: var(--color-estado-mal); }
+.cu-chip--ok { color: var(--color-estado-bien); background: color-mix(in srgb, var(--color-estado-bien) 10%, var(--card)); }
+.cu-chip--warn { color: var(--color-estado-aviso); background: color-mix(in srgb, var(--color-estado-aviso) 10%, var(--card)); }
+.cu-chip--info { color: var(--color-acento-texto); background: color-mix(in srgb, var(--color-acento-texto) 10%, var(--card)); }
+.cu-chip--bad { color: var(--color-estado-mal); background: color-mix(in srgb, var(--color-estado-mal) 10%, var(--card)); }
 
 /* TrustPill (components.jsx): a page's trust, the same in every view. Draft is quiet (it is where every fresh project
-   starts), needs-reconfirm is the one that asks for a look, confirmed is green; the word is always there. */
-.cu-trust { display: inline-flex; align-items: center; min-height: 1.5rem; padding: 0 .5rem; border: 1px solid var(--color-rule);
-            border-radius: var(--consola-radio-control); background: var(--color-canvas-elevated); font-size: var(--text-meta);
-            line-height: 1.2; color: var(--color-ink-soft); white-space: nowrap; text-decoration: none; }
-.cu-trust--confirmed { color: var(--color-estado-bien); border-color: color-mix(in srgb, var(--color-estado-bien) 35%, var(--color-rule)); }
-.cu-trust--draft { color: var(--color-ink-dim); border-style: dashed; border-color: color-mix(in srgb, var(--color-ink-dim) 45%, transparent); }
-.cu-trust--needs-reconfirm { color: var(--color-estado-aviso); border-color: color-mix(in srgb, var(--color-estado-aviso) 40%, var(--color-rule)); }
+   starts), needs-reconfirm is the one that asks for a look, confirmed is green; the word is always there. The
+   transparent border keeps a draft pill's dashed one from changing the pill's size. */
+.cu-trust { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 1.375rem; padding: 0 .5rem;
+            border: 1px solid transparent; border-radius: var(--consola-radio-chico); background: var(--secondary); font-size: .75rem;
+            font-weight: 500; line-height: 1.2; color: var(--color-ink-soft); white-space: nowrap; text-decoration: none; }
+.cu-trust--confirmed { color: var(--color-estado-bien); background: color-mix(in srgb, var(--color-estado-bien) 10%, var(--card)); }
+.cu-trust--draft { background: transparent; border: 1px dashed var(--input); color: var(--muted-foreground); }
+.cu-trust--needs-reconfirm { color: var(--color-estado-aviso); background: color-mix(in srgb, var(--color-estado-aviso) 10%, var(--card)); }
+a.cu-trust { min-height: 1.5rem; }
 a.cu-trust:hover { border-color: currentColor; text-decoration: none; }
 
 .cu-keys { display: inline-flex; gap: .25rem; }
 .cu-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem;
-          border: 1px solid var(--color-rule); border-radius: var(--consola-radio-chico); background: var(--color-canvas);
-          font: 500 var(--text-micro)/1 var(--font-mono); color: var(--color-ink-dim); }
+          border: 1px solid var(--border); border-radius: var(--consola-radio-chico); background: var(--background);
+          font: 500 var(--text-micro)/1 var(--font-mono); color: var(--muted-foreground); }
 
-.cu-card { display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1.1rem; border: 1px solid var(--color-rule);
-           border-radius: var(--consola-radio-tarjeta); background: var(--color-canvas-elevated); min-width: 0; }
+.cu-card { display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1.1rem; border: 1px solid var(--border);
+           border-radius: var(--consola-radio-tarjeta); background: var(--card); min-width: 0;
+           box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent); }
 
-.cu-aviso { display: flex; flex-direction: column; gap: .25rem; padding: .75rem .9rem; border: 1px solid var(--color-rule);
-            border-radius: var(--consola-radio-control); background: var(--color-canvas-elevated); }
+.cu-aviso { display: flex; flex-direction: column; gap: .25rem; padding: .75rem .9rem; border: 1px solid var(--border);
+            border-radius: var(--consola-radio-control); background: var(--card); }
 .cu-aviso-title { font-size: var(--text-body-sm); }
 .cu-aviso-body { font-size: var(--text-meta); color: var(--color-ink-soft); }
 .cu-aviso-detail { font: var(--text-meta)/1.4 var(--font-mono); color: var(--color-ink-dim); overflow-wrap: anywhere; }
@@ -74,7 +78,7 @@ a.cu-trust:hover { border-color: currentColor; text-decoration: none; }
 .cu-aviso--error .cu-aviso-title { color: var(--color-estado-mal); }
 
 .cu-empty { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: 1.25rem;
-            border: 1px dashed var(--color-rule); border-radius: var(--consola-radio-tarjeta); }
+            border: 1px dashed var(--input); border-radius: var(--consola-radio-tarjeta); }
 .cu-empty-title { font-size: var(--text-body); }
 .cu-empty-body { font-size: var(--text-meta); color: var(--color-ink-soft); max-width: 60ch; }
 
@@ -152,14 +156,15 @@ a.cu-trust:hover { border-color: currentColor; text-decoration: none; }
 .cu-field { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
 .cu-field-label { font-size: var(--text-meta); font-weight: 500; color: var(--color-ink); }
 .cu-flag { font: 400 var(--text-micro) var(--font-mono); color: var(--color-ink-dim); }
-.cu-input { min-height: 2.5rem; padding: 0 .75rem; border: 1px solid var(--color-rule); border-radius: var(--consola-radio-control);
-            background: var(--color-canvas); color: var(--color-ink); font: 400 var(--text-body-sm) var(--font-sans); box-sizing: border-box; }
+.cu-input { min-height: 2rem; padding: 0 .625rem; border: 1px solid var(--input); border-radius: var(--radius-campo);
+            background: var(--card); color: var(--foreground); font: 400 var(--text-body-sm) var(--font-sans); box-sizing: border-box; }
 
-.cu-crumbs ol { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; font-size: var(--text-meta); }
-.cu-crumbs li { display: inline-flex; gap: .5rem; color: var(--color-ink-dim); }
-.cu-crumbs a { display: inline-flex; align-items: center; min-height: 1.5rem; color: var(--color-ink-dim); text-decoration: none; }
-.cu-crumbs a:hover { color: var(--color-ink); }
-.cu-crumbs [aria-current="page"] { color: var(--color-ink); }
+.cu-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: 0; list-style: none; font-size: var(--text-meta); }
+.cu-crumbs li { display: inline-flex; align-items: center; gap: .5rem; color: var(--muted-foreground); }
+.cu-crumbs a { display: inline-flex; align-items: center; min-height: 1.5rem; color: var(--muted-foreground); text-decoration: none; }
+.cu-crumbs a:hover { color: var(--foreground); }
+.cu-crumbs [aria-current="page"] { color: var(--foreground); font-weight: 500; }
+.cu-crumbs-sep { display: inline-flex; align-items: center; color: var(--muted-foreground); }
 
 /* read by screen readers, not drawn: a label the layout has no room for */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);

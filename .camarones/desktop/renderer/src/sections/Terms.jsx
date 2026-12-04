@@ -3,7 +3,7 @@
 // useTerminals keeps that stream and one screen per terminal; PtyNode shows one, LaneNode titles the loose ones.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Handle, Position, useNodeId } from '@xyflow/react'
-import '@xterm/xterm/css/xterm.css'
+import './terms-vendor.css'
 import { fmtDuration } from '@camaron/ui'
 import { useTheme } from '../hooks.js'
 import { t } from '../i18n.js'
