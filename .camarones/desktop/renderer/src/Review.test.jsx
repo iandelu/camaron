@@ -385,6 +385,6 @@ test('a part comes in without moving for who asked for less motion', () => {
 
 test('CAMARON.md records the presentation type scale as an approved exception', () => {
   const md = readFileSync(new URL('../../../../.claude/skills/cofundo-design-system/CAMARON.md', import.meta.url), 'utf-8')
-  expect(md).toMatch(/fifth approved exception[^.]*presentation/i)
+  expect(md).toMatch(/approved density exception[^.]*presentation/i)
   expect(md).toContain('Review.jsx')
 })

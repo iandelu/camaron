@@ -28,7 +28,7 @@ for the portal.
   Home hero only. This is the scale a redesigned screen takes; a screen not yet redesigned keeps the old one (15px
   body, Big Shoulders titles) until its phase. The kit's own components already use 13px text for buttons and 12px
   for chips.
-  The fifth approved exception of the old list, and the only density one left: the presentation mode of the desktop
+  The one approved density exception: the presentation mode of the desktop
   review (`.dk-present`, in `desktop/renderer/src/sections/adr/Review.jsx`; `P` enters it, `Esc` leaves), made for a
   screen shared in a meeting. While it is on, the review takes a larger type scale, all from the theme's tokens: a
   decision point's question at `--text-display-md`, a part's heading at `--text-h1`, its text at `--text-h3`, the
