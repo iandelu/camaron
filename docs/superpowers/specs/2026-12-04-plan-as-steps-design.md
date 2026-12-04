@@ -6,6 +6,8 @@ agents for the plan), **modules plus skipping single steps**, and **now, inside 
 
 Roadmap: `~/.claude/plans/quiero-compiar-la-funcionalidades-lively-umbrella.md` (track C). This spec holds no code.
 
+**Status:** approved by the user on 2026-12-04. Next: the plans for C1 and C2.
+
 ## 1. Intent
 
 ### 1.1 What is wrong today
