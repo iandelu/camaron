@@ -5,6 +5,8 @@ agent context and team reports both, heavy items included, cheap slices first. C
 
 Roadmap: `~/.claude/plans/quiero-compiar-la-funcionalidades-lively-umbrella.md` (track B). This spec holds no code.
 
+**Status:** approved by the user on 2026-12-04. Next: one plan per slice, S1 first.
+
 ## 1. Intent
 
 ### 1.1 What repowise gives the user today
