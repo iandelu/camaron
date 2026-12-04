@@ -14,6 +14,9 @@ This builds on the four-places redesign of 2026-11-18 (`2026-11-18-app-redesign-
 things are; this one fixes **how each screen reads and looks**. Its places, addresses and "one window per fact" rule
 stay.
 
+**Status (2026-12-04).** Phase 0 is merged into `main`, without a pull request, on the user's word. No screen has
+changed its structure yet. §9 gives each phase's state and what is pending.
+
 ## 1. Intent
 
 ### 1.1 What is wrong today (seen on real screenshots of every screen, sandbox with Spring PetClinic)
@@ -587,17 +590,38 @@ with the rewritten guides.
 
 ## 9. Phases
 
-| Phase | Ships | Done when |
-|---|---|---|
-| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed |
-| **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures |
-| **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness | the three screens match the canvas; no control lost; their sentence keys are off the allowlist |
-| **3 · The rest of the app** | §5.3, §5.4, §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) |
-| **4 · Portal and clean-up** | §6; the shared board and health in the portal; legacy CSS deleted (§7.3); guides and README final | the portal has five tabs and every old address lands; the static export works offline; every long string of both apps has a kind |
+| Phase | Ships | Done when | State (2026-12-04) |
+|---|---|---|---|
+| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed | Merged. The Linux build comparison is read on `main`'s CI. |
+| **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures | Pending. No plan yet. |
+| **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness | the three screens match the canvas; no control lost; their sentence keys are off the allowlist | Pending. No plan yet. |
+| **3 · The rest of the app** | §5.3, §5.4, §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) | Pending. Waits for P2. |
+| **4 · Portal and clean-up** | §6; the shared board and health in the portal; legacy CSS deleted (§7.3); guides and README final | the portal has five tabs and every old address lands; the static export works offline; every long string of both apps has a kind | Pending. Waits for P2. |
 
 Each phase bumps `VERSIONS["kit"]` once (4.98.0 onward; 4.97.0 is the guardrails', merged 2026-11-23) and updates in the same commits: README (Spanish), the
 guides in en and es (`using`, `app`, `portal`, `internals`), the tour's strings, and the tutorial where a screen it
 shows changed. The guides get **shorter**: what a screen now says by itself leaves the guide.
+
+**Pending** (2026-12-04). Phase 0 (kit 4.98.0) went into `main` with no pull request, on the user's word. Its four
+suites passed on macOS, and both builds rebuilt there equal the committed ones. CAMARON.md's presentation mode is now
+"the one approved density exception", and `desktop/renderer/src/Review.test.jsx` matches it.
+
+Still to read on `main`'s first CI run:
+
+1. The `portal` and `renderer` jobs, which compare the committed builds with Linux's. If they differ, §10's fallback
+   applies: only the build folders are redone.
+2. The tests on Windows and Linux. Only macOS has run them.
+
+Not checked in phase 0. Phase 1's first task checks them:
+
+- a `Hint`, or any Radix overlay, in the Electron window (item 1 of the list below);
+- a terminal on the Plan's canvas under the new layer order;
+- the hub window;
+- hover and focus states, which the screenshot pass did not capture;
+- a `Hint` with a real screen reader (item 2 of the list below).
+
+Phases 1 and 2 each need their own plan in `docs/superpowers/plans/`. Neither is written. Phases 3 and 4 wait for
+P2 (`camaron change`), as settled in §11.
 
 **Carried from phase 0's review** (2026-11-30). Phase 1 settles these before a screen leans on the kit:
 
@@ -655,6 +679,9 @@ and page dates; chart details inside the existing kit.
 - The layer order: legacy below Tailwind without changing any untouched screen (a screenshot diff of every screen
   before and after phase 0's CSS move, skin aside).
 - The `--color-accent` rename reaches every use in three CSS files and the tests that name it.
+
+State on 2026-12-01: the rename is done. The layer order passed the screenshot pass, except what §9 lists as not
+checked. The Linux build and the Radix overlays in Electron are pending (§9).
 
 ## 11. Corrections after the builder check (2026-11-23)
 
