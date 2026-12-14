@@ -14,8 +14,8 @@ This builds on the four-places redesign of 2026-11-18 (`2026-11-18-app-redesign-
 things are; this one fixes **how each screen reads and looks**. Its places, addresses and "one window per fact" rule
 stay.
 
-**Status (2026-12-04).** Phase 0 is merged into `main`, without a pull request, on the user's word. No screen has
-changed its structure yet. §9 gives each phase's state and what is pending.
+**Status (2026-12-14).** Phase 0 is in `main` since 2026-12-04 (`ace97895`), and CI passed there on all three
+systems. No screen has changed its structure yet. §9 gives each phase's state and what is pending.
 
 ## 1. Intent
 
@@ -590,9 +590,9 @@ with the rewritten guides.
 
 ## 9. Phases
 
-| Phase | Ships | Done when | State (2026-12-04) |
+| Phase | Ships | Done when | State (2026-12-14) |
 |---|---|---|---|
-| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed | Merged. The Linux build comparison is read on `main`'s CI. |
+| **0 · Foundation** | Tailwind + shadcn in the kit and both apps; `tokens.css` with shadcn's variables, the new radii and the renamed accent; legacy CSS in its layer; the kit's base components restyled in place (same props and markup); lucide and `icons.js`; `Hint`; CAMARON.md rewritten; the words allowlist | every screen builds and passes with the new skin; both committed builds, made on a developer's machine, equal Linux CI's; no screen's structure changed | Done. In `main` since 2026-12-04; CI passed and the builds equal Linux's. |
 | **1 · Shell and pattern** | The app's sidebar, switcher, header and Activity; `PageHeader`, `Figures`, `AttentionList`, `SidePanel`, the marks; `app/attention` and the counts; "All commands" in the `⋯` menu; tours re-targeted | every place is reached as before by click, shortcut, palette and tour; the counts match each place's list on the fixtures | Pending. No plan yet. |
 | **2 · Quality, Docs, Board** | §5.5, §5.6, §5.7 and the index's freshness | the three screens match the canvas; no control lost; their sentence keys are off the allowlist | Pending. No plan yet. |
 | **3 · The rest of the app** | §5.3, §5.4, §5.8 | every app screen follows §4; every long string of the app has a kind (§8.3) | Pending. Waits for P2. |
@@ -602,15 +602,16 @@ Each phase bumps `VERSIONS["kit"]` once (4.98.0 onward; 4.97.0 is the guardrails
 guides in en and es (`using`, `app`, `portal`, `internals`), the tour's strings, and the tutorial where a screen it
 shows changed. The guides get **shorter**: what a screen now says by itself leaves the guide.
 
-**Pending** (2026-12-04). Phase 0 (kit 4.98.0) went into `main` with no pull request, on the user's word. Its four
+**Pending** (2026-12-14). Phase 0 (kit 4.98.0) went into `main` with no pull request, on the user's word. Its four
 suites passed on macOS, and both builds rebuilt there equal the committed ones. CAMARON.md's presentation mode is now
 "the one approved density exception", and `desktop/renderer/src/Review.test.jsx` matches it.
 
-Still to read on `main`'s first CI run:
+CI ran on the merge (`ace97895`, 2026-12-04) and passed:
 
-1. The `portal` and `renderer` jobs, which compare the committed builds with Linux's. If they differ, §10's fallback
-   applies: only the build folders are redone.
-2. The tests on Windows and Linux. Only macOS has run them.
+- the `portal` and `renderer` jobs found the committed builds equal to Linux's, so §10's fallback is not needed;
+- pytest and the desktop's tests passed on macOS, Windows and Linux.
+
+Nothing is left to close phase 0.
 
 Not checked in phase 0. Phase 1's first task checks them:
 
@@ -680,8 +681,8 @@ and page dates; chart details inside the existing kit.
   before and after phase 0's CSS move, skin aside).
 - The `--color-accent` rename reaches every use in three CSS files and the tests that name it.
 
-State on 2026-12-01: the rename is done. The layer order passed the screenshot pass, except what §9 lists as not
-checked. The Linux build and the Radix overlays in Electron are pending (§9).
+State on 2026-12-14: the rename is done, and a build made on macOS equals Linux CI's. The layer order passed the
+screenshot pass, except what §9 lists as not checked. The Radix overlays in Electron are pending (§9).
 
 ## 11. Corrections after the builder check (2026-11-23)
 
