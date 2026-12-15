@@ -11,7 +11,7 @@ from .adapters.stores import workspace
 from .domain.insights.components import CODE_EXT, SOURCE_ROOTS, TEST_PART, TEST_NAME, is_test, split
 
 CACHE_DIR = CACHE / "codemap"
-FORMAT = 3
+FORMAT = 4
 MIN_GROUPS, MAX_GROUPS, NEIGHBOURS, CORE = 6, 24, 12, 10
 OTHER = "(other)"
 DEP_RELATIONS = {"calls", "imports", "imports_from", "references", "inherits", "implements", "indirect_call"}

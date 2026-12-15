@@ -64,3 +64,20 @@ def test_a_hidden_top_hit_does_not_set_the_floor(kit, mcp, monkeypatch):
     hits = {h["path"]: h["score"] for h in kit.services.search.search(PROMPT, 20)}
     assert 0.1 <= hits[NORMAL] < prompt_context.REL * hits[HIDDEN]
     assert any(p["path"] == NORMAL for p in prompt_context.build(PROMPT)["pages"])
+
+
+def test_a_change_never_lists_an_insights_page_to_read(kit, mcp):
+    from lib.app import change
+    write(kit, NORMAL, "---\ntype: quality\ntitle: Hotspots notes\n---\n# Notes\n\nOne word about hotspots api.\n")
+    paths = [d["path"] for d in change.docs_to_read("hotspots api")]
+    assert NORMAL in paths and HIDDEN not in paths
+
+
+def test_hidden_pages_count_in_no_trust_figure():
+    from lib.domain.docs import trust_levels
+    row = {"i18n": {}, "orphan_sources": []}
+    rows = [{**row, "path": "overview.md", "trust": "confirmed"}, {**row, "path": "notes.md", "trust": "draft"},
+            {**row, "path": HIDDEN, "trust": "draft", "orphan_sources": ["x"], "i18n": {"es": "missing"}}]
+    s = trust_levels.summary(rows)
+    assert (s["total"], s["draft"], s["confirmed"], s["orphans"], s["untranslated"]) == (2, 1, 1, 0, 0)
+    assert s["total"] == s["confirmed"] + s["draft"] + s["needs-reconfirm"]
