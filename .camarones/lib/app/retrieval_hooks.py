@@ -18,7 +18,12 @@ from lib.harness import freshness
 
 LOG = CACHE / "hooks" / "events.jsonl"
 DOCS_TOOLS = ("mcp__camarones__", "mcp__likec4__")   # tool-name prefixes that consult the docs
+CODE_TOOLS = "mcp__camarones__code_"                    # …but git risk is not the docs
 READERS = ("Read", "Grep", "Glob")                     # …and file tools, when they look inside cam-docs
+
+
+def consulted_docs(name: str) -> bool:
+    return name.startswith(DOCS_TOOLS) and not name.startswith(CODE_TOOLS)
 
 
 def gate_enabled() -> bool:
@@ -94,7 +99,7 @@ def _transcript_consulted(transcript: str) -> bool:
             if not isinstance(use, dict) or use.get("type") != "tool_use":
                 continue
             name, args = str(use.get("name") or ""), use.get("input") or {}
-            if name.startswith(DOCS_TOOLS):
+            if consulted_docs(name):
                 return True
             if name in READERS and isinstance(args, dict) and any(
                     _inside_docs(args[k]) for k in ("file_path", "path") if args.get(k)):

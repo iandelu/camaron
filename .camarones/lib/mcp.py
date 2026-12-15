@@ -352,6 +352,10 @@ HANDLERS = {"search_docs": search_docs, "read_doc": read_doc, "list_docs": list_
             "mark_suspect": mark_suspect, "pipeline_status": pipeline_status, "run_node": run_node,
             "run_events": run_events, "kpis": kpis, "board_next": board_next, "board_waves": board_waves}
 
+from .interfaces.mcp import insights as _insights_tools  # noqa: E402
+TOOLS.extend(_insights_tools.TOOLS)
+HANDLERS.update(_insights_tools.HANDLERS)
+
 PROMPTS = {
     "implement-feature": {
         "description": "Look the feature up in the docs before writing code, then keep the docs current.",
