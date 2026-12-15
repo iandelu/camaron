@@ -16,6 +16,14 @@ def old_wiki_path(path: str) -> str | None:
     return wiki_path(parts[1], parts[2]) if len(parts) == 3 and parts[0] == "repos" and parts[2] else None
 
 
+AGENT_HIDDEN = ("quality/insights/",)
+
+
+def agent_hidden(logical: str) -> bool:
+    """Pages a person reads in the portal and agents never retrieve (their risk comes from a tool)."""
+    return logical.startswith(AGENT_HIDDEN)
+
+
 def link_target(path: str, known) -> str:
     """The page a resolved link, or a path someone wrote, names. `docs/<page>` is the docs page <page> (how a wiki page
     links one, as its file sits on disk); a wiki page's old repos/<repo>/<page> is wikis/<repo>/<page> when no docs

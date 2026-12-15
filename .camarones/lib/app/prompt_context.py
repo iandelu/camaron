@@ -66,7 +66,7 @@ def _code_path(ref) -> str:
 
 
 def _pages(prompt: str) -> list[dict]:
-    hits = services.current().search.search(prompt, 20)
+    hits = services.current().search.search(prompt, 20, agents=True)
     if not hits:
         return []
     floor = max(SCORE_MIN, REL * hits[0]["score"])

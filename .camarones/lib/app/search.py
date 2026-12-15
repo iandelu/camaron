@@ -7,7 +7,7 @@ from collections import Counter
 
 from lib.app import services
 from lib.common import KIT
-from lib.domain.docs import frontmatter, page_outline, synonyms, trust_levels
+from lib.domain.docs import frontmatter, logical_paths, page_outline, synonyms, trust_levels
 
 KIT_WORDS = {"camaron", "camarón", "camarones", "kit", "wizard", "tutorial"}
 
@@ -17,7 +17,7 @@ def kit_guides() -> set[str]:
     return {f"guides/{f.name}" for f in (KIT / "templates" / "docs" / "guides").glob("*.md")}
 
 
-def search(query: str, limit: int = 20) -> list[dict]:
+def search(query: str, limit: int = 20, *, agents: bool = False) -> list[dict]:
     weights = synonyms.expand(query)
     terms = list(weights)
     if not terms:
@@ -49,5 +49,7 @@ def search(query: str, limit: int = 20) -> list[dict]:
                          "section": per.most_common(1)[0][0] if per else None,
                          "lines": [lines[i].strip()[:240] for i in at[:3]]})
     guides = set() if KIT_WORDS & set(re.findall(r"\w+", query.lower())) else kit_guides()
+    if agents:
+        hits = [h for h in hits if not logical_paths.agent_hidden(h["path"])]
     hits.sort(key=lambda h: (h["path"] in guides, -h["score"]))
     return hits[:limit]
