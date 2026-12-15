@@ -162,6 +162,20 @@ most, and bug magnets, the files with repeated fixes. The pages in `docs/quality
 To ask per file, run `camaron insights risk <repo:path>` or `--repo X`. With `--json`, and in the `code_risk` tool, the
 answer can name an owner.
 
+If git fails on a repo, `camaron insights` says so, measures the others and exits 1. The repo keeps its last result.
+A page in `docs/quality/insights/` that the kit did not write is never rewritten.
+
+Tune the measure under `insights:` in `.camarones/workspace.yaml`. Unknown keys are ignored.
+
+| Key | Default | What it does | Example |
+|---|---|---|---|
+| `months` | `6` | Months of history that count for hotspots and bug magnets. | `months: 3` |
+| `ownership_months` | `24` | Months of history that count for file owners. | `ownership_months: 12` |
+| `exclude` | `[]` | File paths to leave out. `*` also crosses folders. | `exclude: ["src/generated/*"]` |
+| `fix_words` | `[]` | Extra words that mark a commit as a fix. | `fix_words: [patch]` |
+| `aliases` | `[]` | Emails that are one person, one list per person. | `aliases: [[ana@acme.io, ana@home.io]]` |
+| `bots` | `[]` | Names or emails that never own a file. | `bots: [ci-bot]` |
+
 <!-- go:quality -->
 <!-- go:quality/libs -->
 
