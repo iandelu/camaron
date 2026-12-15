@@ -8,8 +8,8 @@ from pathlib import PurePosixPath
 CODE_EXT = {".java", ".kt", ".kts", ".scala", ".groovy", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".cs",
             ".rb", ".php", ".rs", ".swift", ".dart", ".vue", ".svelte"}
 SOURCE_ROOTS = {"main", "java", "kotlin", "scala", "groovy", "python", "typescript", "javascript", "app", "lib"}
-TEST_PART = {"test", "tests", "__tests__", "spec", "specs", "testfixtures", "it"}
-TEST_NAME = re.compile(r"(Test|Tests|IT|Spec)\.\w+$|[._-](test|spec)\.\w+$|^test_", re.I)
+TEST_PART = {"test", "tests", "__tests__", "spec", "specs", "testfixtures", "it", "cypress", "e2e"}
+TEST_NAME = re.compile(r"(Tests?|IT|Spec)\.\w+$|(^|[._-])(?i:tests?|spec)\.\w+$|\.(cy|e2e)\.\w+$|^(?i:test)_")
 ROOT, OTHER = "(root)", "(other)"
 
 

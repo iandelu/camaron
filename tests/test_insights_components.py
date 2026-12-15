@@ -1,5 +1,25 @@
+from pathlib import PurePosixPath
+
+import pytest
+
 from lib.domain.insights import components as comp
 from lib.domain.insights.model import Settings
+
+TESTS = ["OrderTest.java", "OrderTests.java", "OrderIT.java", "OrderSpec.groovy", "test_order.py", "order_test.go",
+         "order.spec.ts", "order.test.tsx", "app.e2e-spec.ts", "tests.py", "test.js", "search.component.cy.ts",
+         "login.e2e.ts", "cypress/support/commands.ts", "apps/host-e2e/src/e2e/app.ts"]
+NOT_TESTS = ["BetLimit.java", "TableLimit.java", "Audit.java", "Submit.tsx", "Latest.java", "latest.ts", "contest.py",
+             "Inspector.java", "policy.ts", "privacy.ts"]
+
+
+@pytest.mark.parametrize("path", TESTS)
+def test_these_names_are_tests(path):
+    assert comp.is_test(PurePosixPath(path))
+
+
+@pytest.mark.parametrize("path", NOT_TESTS)
+def test_these_names_are_not_tests(path):
+    assert not comp.is_test(PurePosixPath(path))
 
 
 def test_codemap_still_exports_split_and_is_test():
