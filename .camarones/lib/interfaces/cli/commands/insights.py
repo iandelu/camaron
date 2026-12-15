@@ -40,6 +40,9 @@ class Insights(Command):
             print(f"unknown repo {', '.join(bad)} (repos: {', '.join(known) or 'none'})", file=sys.stderr)
             return 2
         if args.action == "risk":
+            if args.args and args.repo:
+                print("give files or --repo, not both", file=sys.stderr)
+                return 2
             return self._risk(args, cli)
         out = cli.services.insights.run(args.repo, log=(lambda _: None) if args.json else print)
         if args.json:

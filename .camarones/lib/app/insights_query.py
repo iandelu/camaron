@@ -66,8 +66,6 @@ def risk(targets: Sequence[str] = (), repo: str | None = None) -> dict:
             name = _pick(parts[0], names) if parts else None
             if name is None:
                 out["missing"].append(t)
-            elif scope is not None and name != scope:
-                continue
             elif cache[name] is None:
                 unmeasured(name)
             elif (hit := resolve(t, {name: known[name]})) is None:

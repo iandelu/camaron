@@ -129,13 +129,12 @@ def load(repo: str) -> dict | None:
         data = json.loads((DIR / f"{repo}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    return data if isinstance(data, dict) and data.get("format") == FORMAT else None
 
 
 def _fresh(cached: dict | None, sha: str | None, cfg: Settings) -> bool:
-    return bool(cached) and (cached.get("format"), cached.get("head"), cached.get("months"),
-                             cached.get("ownership_months"), cached.get("settings_sha")) == (
-        FORMAT, sha, cfg.months, cfg.ownership_months, _settings_sha(cfg))
+    return bool(cached) and (cached.get("head"), cached.get("months"), cached.get("ownership_months"),
+                             cached.get("settings_sha")) == (sha, cfg.months, cfg.ownership_months, _settings_sha(cfg))
 
 
 def _store(name: str, result: dict) -> None:
@@ -178,7 +177,7 @@ def _estate(asked: dict[str, dict], known: list[str]) -> dict[str, dict]:
             out[n] = asked[n]
             continue
         cached = load(n)
-        if cached and cached.get("format") == FORMAT:
+        if cached:
             out[n] = cached
         else:
             out[n] = {"skipped": "not measured" if (repo_dir(n) / ".git").exists() else "not cloned"}

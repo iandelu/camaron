@@ -95,3 +95,22 @@ def test_resolve_gives_none_for_two_repos_that_differ_by_case_only():
 def test_resolve_gives_none_without_a_repo_or_a_file():
     assert insights_query.resolve("nocolon", KNOWN) is None
     assert insights_query.resolve("web:nope", KNOWN) is None
+
+
+def test_risk_answers_every_target_whatever_repo_says(measured):
+    out = measured.services.insights_query.risk(["api:src/main/java/a/A.java", "web:nope.js"], "web")
+    assert [f["repo"] for f in out["files"]] == ["api"] and out["missing"] == ["web:nope.js"]
+
+
+def test_the_cli_refuses_files_with_repo(measured):
+    r = cli(measured, "risk", "api:src/main/java/a/A.java", "--repo", "api")
+    assert r.returncode == 2 and "give files or --repo, not both" in r.stderr and r.stdout == ""
+
+
+def test_an_old_format_cache_is_unmeasured(measured):
+    cache = measured.root / ".camarones/.cache/insights/api.json"
+    data = json.loads(cache.read_text(encoding="utf-8"))
+    cache.write_text(json.dumps({"format": 0, "repo": data["repo"]}), encoding="utf-8")
+    for out in (measured.services.insights_query.risk([], "api"),
+                measured.services.insights_query.risk(["api:src/main/java/a/A.java"])):
+        assert out["unmeasured"] == ["api"] and out["files"] == [] and out["missing"] == []
