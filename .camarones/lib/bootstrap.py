@@ -120,6 +120,11 @@ def _repos() -> object:
     return repos
 
 
+def _git_history() -> object:
+    from lib.adapters.git import log
+    return log
+
+
 def _doc_state() -> object:
     from lib.adapters.stores import doc_state
     return doc_state
@@ -202,6 +207,7 @@ PROVIDERS: dict[str, Callable[[], object]] = {
     "export_site": _export_site,
     "workspace": _workspace,
     "repos": _repos,
+    "git_history": _git_history,
     "repo_facts": _repo_facts,
     "doc_state": _doc_state,
     "docs": _docs,

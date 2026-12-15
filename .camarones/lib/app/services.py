@@ -20,6 +20,7 @@ from lib.ports.vcs import Vcs
 from lib.ports.wiki_engine import WikiEngine
 from lib.ports.workspace_store import WorkspaceStore
 from lib.ports.repo_facts import RepoFacts
+from lib.ports.git_history import GitHistory
 from lib.ports.repo_sync import RepoSync
 from lib.ports.doc_state import DocState
 from lib.ports.doc_store import DocStore
@@ -43,6 +44,7 @@ class Services:
     vcs: Vcs
     workspace: WorkspaceStore
     repos: RepoSync
+    git_history: GitHistory
     repo_facts: RepoFacts
     doc_state: DocState
     docs: DocStore
