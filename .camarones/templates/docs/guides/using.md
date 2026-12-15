@@ -156,10 +156,11 @@ same repo, where the version is set.
 
 SonarQube: save a token in **Settings › Tokens** and the health check reads each repo's gate, coverage and issues.
 
-**Code risk** comes from git alone (`camaron insights`; no AI, nothing leaves your machine). It marks hotspots, the
-production files that change most, and bug magnets, the files with repeated fixes. It also counts the code files with
-one clear owner and the components that depend on one person. The pages in `docs/quality/insights/` carry counts and
-never names. `camaron insights risk <repo:path>` or `--repo X` answers per file.
+**Code risk** comes from git alone (`camaron insights`), with no AI. It marks hotspots, the production files that change
+most, and bug magnets, the files with repeated fixes. The pages in `docs/quality/insights/` carry counts and never names.
+
+To ask per file, run `camaron insights risk <repo:path>` or `--repo X`. With `--json`, and in the `code_risk` tool, the
+answer can name an owner.
 
 <!-- go:quality -->
 <!-- go:quality/libs -->

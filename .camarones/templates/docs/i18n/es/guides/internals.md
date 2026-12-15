@@ -331,7 +331,7 @@ solo repo. `camaron doctor` avisa si falta y `camaron repair` lo vuelve a poner.
 | `run_node` | Lanza una unidad lista, solo con `mcp: {pipeline_control: true}` en `workspace.yaml` |
 | `repo_graph` | Pregunta al grafo de código de graphify de un repo o de todos |
 | `architecture` | El elemento C4 detrás de un id de elemento o de un archivo `repo:ruta`: su evidencia en el código y su estado, sus relaciones y las decisiones que hablan de él. Los elementos que el código no respalda se retienen. El hook de prompt y la parada previa a editar nombran los mismos elementos; los estados y la evidencia viven aquí, no en `likec4` |
-| `code_risk` | El riesgo de git por fichero (`repo:ruta`) o los ficheros más arriesgados de un repo: punto caliente, arreglos, parte del responsable, factor de bus del componente. Lee la caché que dejó `camaron insights`; la respuesta puede nombrar a un responsable |
+| `code_risk` | El riesgo de git por fichero (`repo:ruta`) o los ficheros más arriesgados de un repo. Lee la caché que dejó `camaron insights`. La respuesta puede nombrar a un responsable |
 | `board_next`, `board_waves` | Lo que puede empezar ya sin choques; el trabajo abierto en oleadas. Solo leen; un agente mueve su propia tarjeta por la CLI (`camaron change start\|link\|close` en `cam-task`, si no `camaron board move`) |
 
 También ofrece cada página como recurso (`camdocs://<ruta>`, más `camdocs://llms.txt`) y dos prompts,
@@ -388,7 +388,7 @@ Una instalación nueva ya documenta mucho con análisis estático, con fuentes e
 | `camaron inventory [--cves] [--latest]` | `docs/overview/libraries.md`: dependencias directas por categoría, versiones que difieren, vulnerabilidades conocidas, la última versión estable de cada librería desde su registro público (`--latest`, nunca las del propio workspace); un módulo Maven toma sus versiones del pom padre y los BOM del mismo repo |
 | `camaron schemas` | Tablas y colecciones desde migraciones, entidades, Mongo y Firestore |
 | `camaron history` | `docs/overview/history.md`: puntos calientes, quién trabaja dónde, ficheros que cambian juntos |
-| `camaron insights` | `docs/quality/insights/`: puntos calientes, imanes de bugs, ficheros con responsable y factor de bus desde git, como cifras y nunca nombres. `camaron setup` mide los repos y escribe las páginas; al unirse a un proyecto mide solo para esa máquina y no escribe ninguna página |
+| `camaron insights` | `docs/quality/insights/`: puntos calientes, imanes de bugs, ficheros con responsable y factor de bus desde git, como cifras, sin nombres. `camaron setup` mide los repos y escribe las páginas. Al unirse a un proyecto mide solo para esa máquina y no escribe ninguna página |
 | `camaron arch-draft` | Un primer modelo C4 para verificar (con `--save` no escribe nada cuando `project.architecture` deja el modelo en un repo) |
 | `camaron llms` | `llms.txt` y `llms-full.txt` para los agentes |
 

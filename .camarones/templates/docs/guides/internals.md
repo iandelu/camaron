@@ -317,7 +317,7 @@ it at `http://127.0.0.1:8765/mcp` (Streamable HTTP) with the token in `~/.camaro
 | `run_node` | Starts a ready unit, only with `mcp: {pipeline_control: true}` in `workspace.yaml` |
 | `repo_graph` | Asks the graphify code graph of one repo or all |
 | `architecture` | The C4 element behind an element id or a `repo:path` file: its evidence in the code and its state, its relations and the decisions about it. Elements the code does not back are withheld. The prompt hook and the pre-edit stop name the same elements; states and evidence live here, not in `likec4` |
-| `code_risk` | Git risk per file (`repo:path`) or the riskiest files of a repo: hotspot, fix count, owner share, component bus factor. Read from the cache `camaron insights` wrote; the answer may name an owner |
+| `code_risk` | Git risk per file (`repo:path`) or a repo's riskiest files: hotspot, fixes, owner share, bus factor. It reads the cache `camaron insights` wrote. The answer can name an owner |
 | `board_next`, `board_waves` | What may start now without collisions; the open work in waves. Read only; an agent moves its own card through the CLI (`camaron change start\|link\|close` in `cam-task`, else `camaron board move`) |
 
 It also offers every page as a resource (`camdocs://<path>`, plus `camdocs://llms.txt`) and two prompts,
@@ -369,7 +369,7 @@ A fresh install already documents a lot from static analysis, with sources on ev
 | `camaron inventory [--cves] [--latest]` | `docs/overview/libraries.md`: direct dependencies by category, versions that differ, known vulnerabilities, each library's latest stable version from its public registry (`--latest`, never the workspace's own libraries); a Maven module takes its versions from its parent pom and the BOMs of the same repo |
 | `camaron schemas` | Tables and collections from migrations, entities, Mongo and Firestore |
 | `camaron history` | `docs/overview/history.md`: hotspots, who works where, files that change together |
-| `camaron insights` | `docs/quality/insights/`: hotspots, bug magnets, owned files and bus factor from git, as counts and never names. `camaron setup` measures the repos and writes the pages; on a join it measures for that machine only and writes no page |
+| `camaron insights` | `docs/quality/insights/`: hotspots, bug magnets, owned files and bus factor from git, as counts, never names. `camaron setup` measures the repos and writes the pages. On a join it measures for that machine only and writes no page |
 | `camaron arch-draft` | A first C4 model to verify (with `--save` it writes nothing when `project.architecture` keeps the model in a repo) |
 | `camaron llms` | `llms.txt` and `llms-full.txt` for agents |
 
