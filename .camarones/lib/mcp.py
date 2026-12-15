@@ -161,7 +161,7 @@ def list_docs() -> str:
 
 def doc_status() -> str:
     usage.record("mcp:doc_status")
-    rows = services.current().doc_status.collect()
+    rows = [r for r in services.current().doc_status.collect() if not logical_paths.agent_hidden(r["path"])]
     s = trust_levels.summary(rows)
     lines = [f"{s['total']} pages: confirmed {s['confirmed']}, draft {s['draft']}, needs-reconfirm {s['needs-reconfirm']}, "
              f"orphans {s['orphans']}, untranslated {s['untranslated']}"]
