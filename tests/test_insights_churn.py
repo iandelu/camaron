@@ -1,0 +1,46 @@
+from lib.domain.insights.churn import (bug_magnets, file_stats, follow_renames, hotspots, in_window, is_fix,
+                                       window_start)
+from lib.domain.insights.model import DAY, MONTH, Commit, FileChange
+
+NOW = 1_950_000_000
+ALL = lambda p: True
+
+
+def c(days_ago, *paths, subject="feat: x", renames=()):
+    files = tuple(FileChange(p, None, 1, 1) for p in paths) + tuple(FileChange(n, o, 0, 0) for o, n in renames)
+    return Commit(f"s{days_ago}", NOW - days_ago * DAY, "a@x.io", "Ana Ruiz", subject, files)
+
+
+def test_churn_halves_every_ninety_days_and_the_window_ends_at_the_newest_commit():
+    st = file_stats([c(0, "A.java"), c(90, "A.java"), c(200, "A.java")], NOW, 6, ALL)
+    assert st["A.java"].commits == 2 and round(st["A.java"].churn, 4) == 1.5     # 200 days is past 6 months
+    assert window_start(NOW, 6) == NOW - 6 * MONTH
+
+
+def test_history_follows_renames_to_the_newest_path():
+    commits = [c(1, renames=[("old/A.java", "new/A.java")]), c(5, "old/A.java")]
+    assert follow_renames(commits)("old/A.java") == "new/A.java"
+    assert file_stats(commits, NOW, 6, ALL)["new/A.java"].commits == 1            # the pure move adds no touch
+
+
+def test_bug_fix_subjects():
+    assert is_fix("fix(api): x") and is_fix("hotfix!: x") and is_fix("Fixes the login") and is_fix("BUG in cart")
+    assert not is_fix("feat: prefix handling") and not is_fix("debug logs")
+    assert is_fix("LOB-12 nil check", extra=["lob"])
+
+
+def test_a_hotspot_is_in_the_top_quarter_with_three_commits_and_one_recent():
+    st = file_stats([c(1, "A.java"), c(2, "A.java"), c(3, "A.java"),
+                     c(10, "D.java"), c(20, "D.java"), c(30, "D.java"),
+                     c(100, "B.java"), c(101, "B.java"), c(102, "B.java"), c(1, "C.java")], NOW, 6, ALL)
+    assert hotspots(st, code_files=8) == ["A.java", "D.java"]       # 8 files: 2 slots
+    assert hotspots(st, code_files=4) == ["A.java"]                 # 1 slot
+    assert hotspots(st, code_files=100) == ["A.java", "D.java"]     # B: nothing in 90 days; C: one commit
+    assert hotspots({}, code_files=0) == []
+
+
+def test_bug_magnets_need_three_fixes_and_rank_by_fix_churn():
+    st = file_stats([c(1, "A.java", subject="fix: a"), c(2, "A.java", subject="fix: b"),
+                     c(3, "A.java", subject="fix: c"), c(4, "B.java", subject="fix: d")], NOW, 6, ALL)
+    assert bug_magnets(st) == ["A.java"]
+    assert in_window([c(1, "A.java"), c(400, "A.java")], NOW, 6) == 1
