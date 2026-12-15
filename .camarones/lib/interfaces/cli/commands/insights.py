@@ -10,10 +10,14 @@ from lib.interfaces.cli.registry import CliContext, Command, command
 
 def _line(f: dict) -> str:
     bits = ["hotspot" if f["hotspot"] else "bug magnet" if f["magnet"] else "ok",
-            f"{f['commits']} commits", f"{f['fixes']} fixes"]
+            _count(f["commits"], "commit", "commits"), _count(f["fixes"], "fix", "fixes")]
     if f["bus_factor"] is not None:
         bits.append(f"bus factor {f['bus_factor']}")
     return f"{f['repo']}:{f['path']}  " + " · ".join(bits)
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
 
 
 def _join(parts: list[dict]) -> dict:
@@ -28,22 +32,31 @@ def _join(parts: list[dict]) -> dict:
          en="Code risk: hotspots, bug magnets and owners")
 class Insights(Command):
     def configure(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("action", nargs="?", choices=("run", "risk"), default="run")
+        parser.add_argument("action", nargs="?", default="run")
         parser.add_argument("args", nargs="*")
         parser.add_argument("--repo", action="append")
         parser.add_argument("--json", action="store_true")
 
     def run(self, args: argparse.Namespace, cli: CliContext) -> int:
         known = cli.services.workspace.repo_names()
+        action, rest = (args.action, args.args) if args.action in ("run", "risk") else ("run", [args.action, *args.args])
+        if action == "run" and rest:
+            print(f"unexpected argument {rest[0]}: to pick a repo, give --repo {rest[0]}", file=sys.stderr)
+            return 2
         bad = [r for r in args.repo or [] if r not in known]
         if bad:
             print(f"unknown repo {', '.join(bad)} (repos: {', '.join(known) or 'none'})", file=sys.stderr)
             return 2
-        if args.action == "risk":
+        if action == "risk":
             if args.args and args.repo:
                 print("give files or --repo, not both", file=sys.stderr)
                 return 2
             return self._risk(args, cli)
+        if not known:
+            print("no repos in this project: run `camaron detect` to add the ones in this folder", file=sys.stderr)
+            if args.json:
+                print(json.dumps({"repos": {}, "pages": []}))
+            return 0
         out = cli.services.insights.run(args.repo, log=(lambda _: None) if args.json else print)
         if args.json:
             print(json.dumps(out, ensure_ascii=False, indent=2, default=str))

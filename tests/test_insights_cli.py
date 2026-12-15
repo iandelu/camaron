@@ -150,3 +150,33 @@ def test_a_repo_that_is_not_cloned_is_not_a_failure(kit):
     from fixtures.insights import add_repo
     add_repo(kit, "ghost")
     assert cli(kit).returncode == 0
+
+
+def test_counts_read_as_plain_english(measured):
+    from fixtures.insights import commit
+    commit(measured.ws / "api", when="2028-01-01T10:00:00Z", files={"src/Old.java": "x\n"}, msg="feat: old")
+    commit(measured.ws / "api", when="2031-03-13T10:00:00Z", files={"src/One.java": "x\n"}, msg="fix: one")
+    commit(measured.ws / "api", when="2031-03-14T10:00:00Z", files={"src/Two.java": "x\n"}, msg="fix: two")
+    commit(measured.ws / "api", when="2031-03-15T10:00:00Z", files={"src/Two.java": "y\n"}, msg="fix: two again")
+    assert cli(measured).returncode == 0
+    lines = cli(measured, "risk", "api:src/Old.java", "api:src/One.java", "api:src/Two.java").stdout.splitlines()
+    assert [l.split("  ", 1)[1].split(" · bus")[0] for l in lines] == ["ok · 0 commits · 0 fixes", "ok · 1 commit · 1 fix",
+                                                      "ok · 2 commits · 2 fixes"]
+
+
+def test_a_project_with_no_repos_says_so_on_stderr(kit):
+    ws = kit.services.workspace.workspace()
+    ws["repos"] = []
+    kit.services.workspace.save_workspace(ws)
+    r = cli(kit)
+    assert r.returncode == 0 and r.stdout == "" and "camaron detect" in r.stderr
+    j = cli(kit, "--json")
+    assert j.returncode == 0 and json.loads(j.stdout)["repos"] == {} and "camaron detect" in j.stderr
+
+
+def test_a_stray_argument_is_refused_and_names_repo(measured):
+    for args in (("run", "api"), ("api"), ("risk", "api:src/main/java/a/A.java", "--repo", "api")):
+        r = cli(measured, *args)
+        assert r.returncode == 2, args
+    assert "--repo api" in cli(measured, "run", "api").stderr
+    assert "--repo api" in cli(measured, "api").stderr
