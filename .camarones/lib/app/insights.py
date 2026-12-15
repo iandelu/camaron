@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path, PurePosixPath
@@ -14,12 +15,13 @@ import yaml
 from lib.app import insights_pages, services
 from lib.common import CACHE, repo_dir
 from lib.core import yamlio
+from lib.core.fsutil import retry_busy
 from lib.domain.insights import churn, codeowners, components as comp, owners
 from lib.domain.insights.model import MONTH, TOO_LITTLE, Settings
 from lib.ports import Log
 from lib.ports.git_history import GitHistory
 
-FORMAT = 2
+FORMAT = 3
 DIR = CACHE / "insights"
 _CATALOG = ("catalog-info.yaml", "catalog-info.yml")
 
@@ -32,36 +34,36 @@ def _settings_sha(cfg: Settings) -> str:
     return hashlib.sha1(json.dumps(asdict(cfg), sort_keys=True).encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
-def _empty(name: str, sha: str | None, newest: int, cfg: Settings, too_little: bool = True) -> dict:
-    return {"format": FORMAT, "repo": name, "head": sha, "newest": newest, "months": cfg.months,
+def _empty(name: str, sha: str | None, newest: int, cfg: Settings, too_little: bool = True,
+           shallow: bool = False) -> dict:
+    return {"format": FORMAT, "repo": name, "head": sha, "newest": newest, "shallow": shallow, "months": cfg.months,
             "ownership_months": cfg.ownership_months, "settings_sha": _settings_sha(cfg), "commits": 0,
             "too_little": too_little, "code_files": 0, "files": {}, "hotspots": [], "magnets": [], "components": {},
             "uncovered_components": [], "uncovered_hotspots": [], "catalog_owner": None}
 
 
-def _catalog_owner(path: Path) -> str | None:
+def _catalog_owner(path: Path, git: GitHistory, tracked: set[str]) -> str | None:
     for name in _CATALOG:
-        f = path / name
-        if not f.is_file():
+        if name not in tracked:
             continue
+        text = git.show(path, name)
         try:
-            data = yamlio.safe_load(f.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, yaml.YAMLError):
+            docs = [d for d in yamlio.safe_load_all(text or "") if isinstance(d, dict)]
+        except yaml.YAMLError:
             return None
-        spec = data.get("spec") if isinstance(data, dict) else None
-        owner = spec.get("owner") if isinstance(spec, dict) else None
-        return owner.strip() or None if isinstance(owner, str) else None
+        for data in docs:
+            spec = data.get("spec")
+            owner = spec.get("owner") if isinstance(spec, dict) else None
+            if isinstance(owner, str) and owner.strip():
+                return owner.strip()
+        return None
     return None
 
 
-def _rules(path: Path) -> list[codeowners.Rule]:
+def _rules(path: Path, git: GitHistory, tracked: set[str]) -> list[codeowners.Rule]:
     for location in codeowners.LOCATIONS:
-        f = path / location
-        if f.is_file():
-            try:
-                return codeowners.parse(f.read_text(encoding="utf-8", errors="replace"))
-            except OSError:
-                return []
+        if location in tracked:
+            return codeowners.parse(git.show(path, location) or "")
     return []
 
 
@@ -72,7 +74,8 @@ def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
     sha, newest = head
     window = max(cfg.months, cfg.ownership_months)
     commits = git.log(path, newest - window * MONTH)
-    code = sorted(p for p in git.tracked(path) if comp.is_code(p) and not any(fnmatch.fnmatch(p, g) for g in cfg.exclude))
+    tracked = set(git.tracked(path))
+    code = sorted(p for p in tracked if comp.is_code(p) and not any(fnmatch.fnmatchcase(p, g) for g in cfg.exclude))
     keep = set(code).__contains__
     stats = churn.file_stats(commits, newest, cfg.months, keep, cfg.fix_words)
     count = churn.in_window(commits, newest, cfg.months)
@@ -87,15 +90,13 @@ def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
     for c in sorted(commits, key=lambda c: c.time):
         names[ident.get(c.email.lower(), c.email.lower())] = c.name
 
-    rules = _rules(path)
-    catalog = _catalog_owner(path)
-
-    def declared(p: str) -> list[str]:
-        return list(codeowners.owners_of(p, rules)) or ([catalog] if catalog else [])
+    rules = _rules(path, git, tracked)
+    catalog = _catalog_owner(path, git, tracked)
 
     where = comp.components(code)
     files = {}
-    for p in sorted(set(stats) | set(held)):
+    covered = {p: list(codeowners.owners_of(p, rules)) or ([catalog] if catalog else []) for p in code}
+    for p in code:
         s = stats.get(p)
         owner, share = held.get(p, (None, 0.0))
         files[p] = {
@@ -104,7 +105,7 @@ def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
             "deleted": s.deleted if s else 0, "fixes": s.fixes if s else 0,
             "test": comp.is_test(PurePosixPath(p)), "hotspot": p in hot, "magnet": p in magnets,
             "component": where[p], "owner": owner, "owner_name": names.get(owner) if owner else None,
-            "share": round(share, 4), "declared": declared(p),
+            "share": round(share, 4), "declared": covered[p],
         }
 
     grouped: dict[str, list[str]] = {}
@@ -115,9 +116,9 @@ def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
         members = grouped[cname]
         owned = {p: held[p][0] for p in members if p in held and held[p][0]}
         parts[cname] = {"files": len(members), "owned": len(owned), "bus_factor": owners.bus_factor(owned),
-                        "declared": sorted({o for p in members for o in declared(p)})}
+                        "declared": sorted({o for p in members for o in covered[p]})}
 
-    result = _empty(name, sha, newest, cfg, too_little)
+    result = _empty(name, sha, newest, cfg, too_little, git.shallow(path))
     result.update(commits=count, code_files=len(code), files=files, hotspots=hot, magnets=magnets, components=parts,
                   uncovered_components=[c for c, v in parts.items() if not v["declared"]],
                   uncovered_hotspots=[p for p in hot if not files[p]["declared"]], catalog_owner=catalog)
@@ -132,25 +133,31 @@ def load(repo: str) -> dict | None:
     return data if isinstance(data, dict) and data.get("format") == FORMAT else None
 
 
-def _fresh(cached: dict | None, sha: str | None, cfg: Settings) -> bool:
-    return bool(cached) and (cached.get("head"), cached.get("months"), cached.get("ownership_months"),
-                             cached.get("settings_sha")) == (sha, cfg.months, cfg.ownership_months, _settings_sha(cfg))
+def _fresh(cached: dict | None, sha: str | None, shallow: bool, cfg: Settings) -> bool:
+    return bool(cached) and (cached.get("head"), cached.get("shallow"), cached.get("months"),
+                             cached.get("ownership_months"), cached.get("settings_sha")) == (
+        sha, shallow, cfg.months, cfg.ownership_months, _settings_sha(cfg))
 
 
 def _store(name: str, result: dict) -> None:
-    text = json.dumps(result, ensure_ascii=False, indent=1) + "\n"
+    data = (json.dumps(result, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
     target = DIR / f"{name}.json"
-    if target.is_file() and target.read_text(encoding="utf-8") == text:
+    if target.is_file() and target.read_bytes() == data:
         return
     DIR.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8", newline="\n")
+    tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_bytes(data)
+        retry_busy(lambda: os.replace(tmp, target))
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _one(name: str, cfg: Settings, git: GitHistory) -> dict:
     path = repo_dir(name)
     head = git.head(path)
     cached = load(name)
-    if _fresh(cached, head[0] if head else None, cfg):
+    if _fresh(cached, head[0] if head else None, git.shallow(path) if head else False, cfg):
         return cached
     result = measure(name, path, cfg, git)
     _store(name, result)

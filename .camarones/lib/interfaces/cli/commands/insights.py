@@ -58,8 +58,10 @@ class Insights(Command):
             return 0
         for f in out["files"]:
             print(_line(f))
+        known = {r.casefold() for r in cli.services.workspace.repo_names()}
         for t in out["missing"]:
-            print(f"not found: {t}")
+            repo = t.partition(":")[0].casefold()
+            print(f"not a code file at the last measure: {t}" if repo in known else f"not found: {t} (no such repo)")
         for r in out["unmeasured"]:
             print(f"{r}: not measured, run `camaron insights`")
         return 0

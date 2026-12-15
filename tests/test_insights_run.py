@@ -151,3 +151,110 @@ def test_a_rebased_head_with_an_old_author_time_gives_no_weight_above_one(kit):
 def test_a_repo_with_no_commits_still_reads_too_little_history_after_the_failure_rules(kit):
     (kit.ws / "fresh").mkdir(); git(kit.ws / "fresh", "init", "-q", "-b", "main"); add_repo(kit, "fresh")
     assert measure(kit, "fresh")["too_little"]
+
+
+def _page(kit, name="api"):
+    return (kit.root / "docs/quality/insights" / f"{name}.md").read_text(encoding="utf-8")
+
+
+def _measure_now(kit, name="api"):
+    ins = kit.services.insights
+    return ins.measure(name, kit.ws / name, ins.settings(), kit.services.git_history)
+
+
+def test_a_file_nobody_touched_in_the_window_answers_with_zeros(kit):
+    repo = kit.ws / "api"
+    commit(repo, when="2028-01-01T10:00:00Z", files={"src/Old.java": "x\n"}, msg="feat: old")
+    history(repo)
+    f = measure(kit, "api")["files"]["src/Old.java"]
+    assert (f["commits"], f["churn"], f["owner"], f["hotspot"], f["declared"]) == (0, 0.0, None, False, [])
+    out = kit.services.insights_query.risk(["api:src/Old.java"])
+    assert [e["path"] for e in out["files"]] == ["src/Old.java"] and out["missing"] == []
+
+
+def test_codeowners_is_read_at_head_not_from_the_working_tree(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    commit(repo, when="2031-03-13T10:00:00Z", files={"CODEOWNERS": "* @team-a\n"}, msg="chore: owners")
+    (repo / "CODEOWNERS").write_text("* @team-b\n", encoding="utf-8")
+    assert _measure_now(kit)["files"][A]["declared"] == ["@team-a"]
+    commit(repo, when="2031-03-14T10:00:00Z", files={"CODEOWNERS": "* @team-b\n"}, msg="chore: owners again")
+    assert _measure_now(kit)["files"][A]["declared"] == ["@team-b"]
+
+
+def test_a_codeowners_that_is_not_tracked_declares_nothing(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    (repo / "CODEOWNERS").write_text("* @team-a\n", encoding="utf-8")
+    assert _measure_now(kit)["files"][A]["declared"] == []
+
+
+def test_a_backstage_file_with_two_documents_keeps_its_owner(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    text = ("kind: Component\nmetadata:\n  name: api\nspec:\n  owner: team-x\n---\nkind: API\nmetadata:\n  name: api-spec\n"
+            "spec:\n  type: openapi\n")
+    commit(repo, when="2031-03-13T10:00:00Z", files={"catalog-info.yaml": text}, msg="chore: catalog")
+    res = _measure_now(kit)
+    assert (res["catalog_owner"], res["files"][A]["declared"]) == ("team-x", ["team-x"])
+
+
+def test_the_owner_is_the_first_document_that_has_one(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    text = "kind: API\nspec:\n  type: openapi\n---\nkind: Component\nspec:\n  owner: team-y\n"
+    commit(repo, when="2031-03-13T10:00:00Z", files={"catalog-info.yaml": text}, msg="chore: catalog")
+    assert _measure_now(kit)["catalog_owner"] == "team-y"
+
+
+def test_a_repo_that_is_unshallowed_is_measured_again(kit):
+    history(kit.ws / "api")
+    git(kit.ws, "clone", "-q", "--depth", "1", (kit.ws / "api").as_uri(), "deep"); add_repo(kit, "deep")
+    first = measure(kit, "deep")
+    assert first["too_little"] and first["shallow"] is True
+    git(kit.ws / "deep", "fetch", "-q", "--unshallow")
+    second = measure(kit, "deep")
+    assert second["head"] == first["head"] and not second["too_little"] and second["shallow"] is False
+
+
+def test_a_cache_file_with_broken_utf8_is_measured_again(measured):
+    cache = measured.root / ".camarones/.cache/insights/api.json"
+    cache.write_bytes(b"\xff\xfe{")
+    assert measured.services.insights.load("api") is None
+    assert "files" in measure(measured, "api")
+    assert json.loads(cache.read_text(encoding="utf-8"))["repo"] == "api"
+
+
+def test_the_cache_is_written_with_lf_and_leaves_no_temp_file(measured):
+    folder = measured.root / ".camarones/.cache/insights"
+    assert b"\r" not in (folder / "api.json").read_bytes()
+    assert sorted(p.name for p in folder.iterdir()) == ["api.json", "web.json", "worker.json"]
+
+
+def test_a_settings_change_measures_again(measured):
+    ws = measured.services.workspace.workspace()
+    ws["insights"] = {"months": 3}
+    measured.services.workspace.save_workspace(ws)
+    assert measure(measured, "api")["months"] == 3
+
+
+def test_exclude_crosses_folders_and_ignores_case_on_no_os(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    commit(repo, when="2031-03-13T10:00:00Z", files={"src/test/java/t/T.java": "x\n"}, msg="feat: t")
+    ws = kit.services.workspace.workspace()
+    ws["insights"] = {"exclude": ["SRC/MAIN/*", "src/test/*"]}
+    kit.services.workspace.save_workspace(ws)
+    files = measure(kit, "api")["files"]
+    assert A in files and "src/test/java/t/T.java" not in files
+
+
+def test_declared_and_uncovered_reach_the_page(kit):
+    repo = kit.ws / "api"
+    history(repo)
+    commit(repo, when="2031-03-13T10:00:00Z", files={"CODEOWNERS": "/src/main/java/a/ @team-a\n",
+                                                     "src/main/java/b/B.java": "x\n"}, msg="chore: owners")
+    res = measure(kit, "api")
+    assert res["files"][A]["declared"] == ["@team-a"] and res["files"]["src/main/java/b/B.java"]["declared"] == []
+    assert "b" in res["uncovered_components"] and "a" not in res["uncovered_components"]
+    assert "- `b`" in _page(kit).split("### Components no rule covers")[1].split("###")[0]

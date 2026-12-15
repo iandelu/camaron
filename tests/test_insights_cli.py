@@ -50,7 +50,13 @@ def test_a_target_in_an_unmeasured_repo_is_unmeasured_once_and_not_missing(kit):
 def test_risk_without_json_says_what_it_could_not_answer(measured):
     r = cli(measured, "risk", "api:nope.java", "api:src/main/java/a/A.java")
     assert "api:src/main/java/a/A.java  hotspot" in r.stdout and "bus factor 1" in r.stdout
-    assert "not found: api:nope.java" in r.stdout
+    assert "not a code file at the last measure: api:nope.java" in r.stdout
+    assert "not found: api:nope.java" not in r.stdout
+
+
+def test_a_target_of_a_repo_that_does_not_exist_says_so(measured):
+    r = cli(measured, "risk", "nope:x.java")
+    assert "not found: nope:x.java (no such repo)" in r.stdout
 
 
 def test_risk_without_json_points_to_the_run_for_an_unmeasured_repo(kit):
