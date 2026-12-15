@@ -518,6 +518,7 @@ PAGES = {
                  "(`camaron plugins add` las trae y las fija en plugins.lock); las que ejecutan código o guían a los "
                  "agentes no se cargan hasta que las apruebas en tu máquina, y cualquier cambio vuelve a preguntar. "
                  "También sin IA: `camaron history` lee el historial de git (ficheros más tocados, a quién preguntar), "
+                 "`camaron insights` mide el riesgo de git igual (puntos calientes, imanes de bugs, responsables, factor de bus), "
                  "`camaron doctor --context` cuenta lo que carga cada sesión de un agente y `camaron repair` devuelve a "
                  "su sitio los ficheros del kit si alguien los toca."},
         {"icon": "🗺", "title": "Tu día a día",
@@ -1052,7 +1053,7 @@ PAGES = {
                  "Team extensions go in `.camarones/plugins/` as plugins (`camaron plugins add` brings one in and pins "
                  "it in plugins.lock); the ones that run code or steer agents are not loaded until you approve them on "
                  "your machine, and any change asks again. Also without AI: `camaron history` reads the git history "
-                 "(hotspots, who to ask), `camaron doctor --context` counts what every agent session loads and "
+                 "(hotspots, who to ask), `camaron insights` measures git risk the same way (hotspots, bug magnets, owners, bus factor), `camaron doctor --context` counts what every agent session loads and "
                  "`camaron repair` puts the kit's files back if someone touches them."},
         {"icon": "🗺", "title": "Your day to day",
          "art": r"""

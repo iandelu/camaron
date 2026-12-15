@@ -166,6 +166,12 @@ del mismo repo, que es donde está la versión.
 SonarQube: guarda un token en **Ajustes › Tokens** y la comprobación de salud lee la puerta de calidad, la cobertura y
 los problemas de cada repo.
 
+**El riesgo del código** sale solo de git (`camaron insights`; sin IA, nada sale de tu máquina). Marca los puntos
+calientes, los ficheros de producción que más cambian, y los imanes de bugs, los ficheros con arreglos repetidos.
+También cuenta los ficheros con un responsable claro y los componentes que dependen de una sola persona. Las páginas de
+`docs/quality/insights/` llevan cifras y nunca nombres. `camaron insights risk <repo:ruta>` o `--repo X` contesta por
+fichero.
+
 <!-- go:quality -->
 <!-- go:quality/libs -->
 

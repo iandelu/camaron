@@ -41,7 +41,8 @@ can **discard** in a second pass. Nothing here is a decision.
 | A1 | [CodeWiki (FSoft-AI4Code)](https://github.com/FSoft-AI4Code/CodeWiki) | Open-source repo-level doc generator (ACL 2026). Builds a dependency graph, clusters it into a module tree, one agent per leaf module, parents written from children, Mermaid diagrams | Scales to very large repos (1M+ LOC) where a single OpenWiki run struggles; ships **CodeWikiBench**, a benchmark we could reuse to score our own wikis | 11 languages incl. Java/Kotlin/TS. Needs an LLM provider key; check if it can drive Claude Code/Codex headless | 🔴 overlap: OpenWiki is the wiki engine; a second one doubles agent runs (2.4.1) |
 | A2 | [deepwiki-open (AsyncFuncAI)](https://github.com/AsyncFuncAI/deepwiki-open) | Self-hosted DeepWiki clone: RAG over the repo, wiki + diagrams + chat | Supports Ollama → fully local generation for sensitive code | Web app + API server (heavier than the kit); local-path / self-hosted GitLab support was an open issue | 🔴 overlap with OpenWiki, and it runs a server that calls hosted models (2.4.1, 2.4.4) |
 | A3 | [RepoWiki](https://github.com/he-yufeng/RepoWiki) | Open-source DeepWiki alternative, terminal or browser | Lightweight CLI option | Small project; maturity unknown | 🔴 |
-| A4 | [repowise](https://github.com/repowise-dev/repowise) | Self-hosted "codebase intelligence": dependency graph + git analytics (churn, ownership, bus factor) + auto docs + decisions, served over MCP; SQLite; AGPL-3.0 | Adds **git behavioural signals** we lack (hotspots, ownership, dead code) — useful for `architecture-review`, `decisions-quality` and the update loop | AGPL: fine to run as a tool, not to embed. Overlaps graphify + OpenWiki; would be a replacement, not an add-on | 🔴 overlap with OpenWiki + graphify (2.4.1) |
+| A4 | [repowise](https://github.com/repowise-dev/repowise) | Self-hosted "codebase intelligence": dependency graph + git analytics (churn, ownership, bus factor) + auto docs + decisions, served over MCP; SQLite; AGPL-3.0 | Adds **git behavioural signals** we lack (hotspots, ownership, dead code) — useful for `architecture-review`, `decisions-quality` and the update loop | AGPL: fine to run as a tool, not to embed. Overlaps graphify + OpenWiki; would be a replacement, not an add-on | 🟢 rebuilt natively as camaron insights (spec 2026-12-04); repowise stays as the parity oracle until S8 |
+| A4b | [knip](https://github.com/webpro-inc/knip) | Finds unused files, exports and dependencies in JS/TS projects | Dead-code signal for the insights measure | Reads each repo's `node_modules` | 🔴 needs each repo's node_modules (2.4.3) |
 | A5 | [DeepWiki (Cognition)](https://deepwiki.com) | Hosted wiki for public GitHub repos + MCP server | Useful for **third-party / OSS dependencies** the project uses, not for private repos | Public repos only | 🔴 for private code, 🟡 as a lookup MCP |
 | A6 | [Google Code Wiki](https://developers.googleblog.com/introducing-code-wiki-accelerating-your-code-understanding/) | Gemini-generated, auto-updating wikis with architecture/class/sequence diagrams | Same use as A5 | Public preview; private-repo Gemini CLI extension still on a waitlist | 🔴 |
 | A7 | Swimm / Mintlify / GitBook / DeepDocs (SaaS) | Commercial doc platforms with AI generation and code coupling | Reference for features (see section I) | Code leaves the machine; cost | 🔴 |
@@ -269,10 +270,10 @@ Every 🟡 row now has a verdict against AGENTS.md §2.4 (real value without ove
 integrated in one session · local and licence-compatible):
 
 - ⚪ **covered** by something the kit already has: H6, H7, I3, I4, J6, L2, L3, L4, M3.
-- 🟢 **next**: D4 oasdiff (breaking API changes in the `pr fresh` comment).
+- 🟢 **next**: D4 oasdiff (breaking API changes in the `pr fresh` comment). **Rebuilt natively**: A4 as `camaron insights`.
 - 🟡 **later, with a trigger**: B5 (if symbol anchors fall short), B8/N1/N3 (when the security review unit wants
   evidence), D5, G4, J4, M5. **Without the tool**: F3 (static migration parsing), K1 (`catalog-info.yaml` export).
-- 🔴 **dropped**, with the failed criterion on each row: A1, A2, A4, B2, B4, B9, C1, C2, C9, D1, E4, E6, H2, H4, H8, J2,
+- 🔴 **dropped**, with the failed criterion on each row: A1, A2, A4b, B2, B4, B9, C1, C2, C9, D1, E4, E6, H2, H4, H8, J2,
   L1, M1, N4, N5, O1, Q3. The rule that drops most of them: one tool per job (OpenWiki, graphify, Ollama) and no kit
   files in service repos.
 

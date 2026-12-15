@@ -65,6 +65,7 @@
                             run ready units back to back unattended (Claude Code / Codex, waits out usage limits)
   arch-draft [--save]       quick static architecture scan → C4 draft (first look, no AI)
   radar [--json]            stack + tools the repos already use (Backstage, Sonar, linters…) → docs/overview/tooling.md
+  insights [risk FILE… | --repo X] [--json]   git risk per repo, no AI: hotspots, bug magnets, owners → docs/quality/insights/
   schemas [--json]          each repo's tables and collections from migrations, schema files, entity classes, Mongo and
                           Firestore (no AI) → an ER diagram the kit keeps in sync with the code: in the repo page
                           (docs/data/<repo>.md is for projects from before 4.52; new projects: the repo page)
