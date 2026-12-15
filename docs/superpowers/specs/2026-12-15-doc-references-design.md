@@ -3,7 +3,7 @@
 The user's request (2026-12-15): after a study of repowise 0.63.0, write a short spec for its `doc-drift` idea.
 repowise reads a project's Markdown and checks each path, link, anchor, command and symbol it cites against the tree.
 
-**Status:** written for the user's approval. Size: small, about five tasks.
+**Status:** approved by the user on 2026-12-15. Size: small, about five tasks. It is planned after insights S1.
 
 ## 1. Intent
 
