@@ -273,7 +273,7 @@ def setup_steps(comps: list[str] | None = None) -> int:
     return n
 
 
-def setup(ci: bool = False, log: Log = print, comps: list[str] | None = None) -> bool:
+def setup(ci: bool = False, log: Log = print, comps: list[str] | None = None, pages: bool = True) -> bool:
     comps = components.here() if comps is None else comps
     missing = [k for k, v in prerequisites().items() if v["need"] and not v["ok"]]
     if missing:
@@ -300,15 +300,15 @@ def setup(ci: bool = False, log: Log = print, comps: list[str] | None = None) ->
     if "likec4" in comps and (services.current().diagrams.arch_dir() / "likec4.config.json").exists():
         ok, _ = services.current().diagrams.arch_validate()
         log("✔ C4 model valid" if ok else "⚠ C4 model has errors: run arch-validate")
-    measure_insights(log)
+    measure_insights(log, pages)
     return True
 
 
-def measure_insights(log: Log) -> None:
+def measure_insights(log: Log, pages: bool) -> None:
     try:
-        res = services.current().insights.run(log=log)
+        res = services.current().insights.run(log=log, pages=pages)
     except Exception as e:                                   # a failed measure must never undo an install
         log(f"⚠ insights skipped: {e}")
         return
     n = sum(1 for r in res["repos"].values() if "skipped" not in r)
-    log(f"✔ insights: {n} {'repo' if n == 1 else 'repos'} measured, pages in docs/quality/insights/")
+    log(f"✔ insights: {n} {'repo' if n == 1 else 'repos'} measured" + (", pages in docs/quality/insights/" if pages else ""))

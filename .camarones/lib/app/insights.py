@@ -184,7 +184,7 @@ def _estate(asked: dict[str, dict], known: list[str]) -> dict[str, dict]:
     return out
 
 
-def run(repos: list[str] | None = None, log: Log = print) -> dict:
+def run(repos: list[str] | None = None, log: Log = print, pages: bool = True) -> dict:
     svc = services.current()
     cfg = settings()
     known = svc.workspace.repo_names()
@@ -197,4 +197,4 @@ def run(repos: list[str] | None = None, log: Log = print) -> dict:
                 results[n] = r
     for n in names:
         log(f"{n}: not cloned" if "skipped" in results[n] else _summary(n, results[n]))
-    return {"repos": results, "pages": insights_pages.write(_estate(results, known), log)}
+    return {"repos": results, "pages": insights_pages.write(_estate(results, known), log) if pages else []}

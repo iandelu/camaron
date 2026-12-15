@@ -377,7 +377,7 @@ def run_setup(log, cancelled: Callable[[], bool] | None = None) -> bool:
     join = joining()
     services.current().templates.init_templates(services.current().workspace.workspace()["project"]["name"], log=lambda _: None)  # `log` counts setup's own steps
     try:
-        ok = services.current().setup.setup(log=log)
+        ok = services.current().setup.setup(log=log, pages=not join)
     finally:
         if not join:
             plan.sync()                    # a setup that raised still leaves the plan in place

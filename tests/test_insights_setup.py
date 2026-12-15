@@ -1,5 +1,8 @@
 import shutil
 
+from fixtures.builder import git
+from fixtures.insights import history
+
 
 def offline(kit, monkeypatch):
     monkeypatch.setattr(kit.services.setup, "prerequisites", lambda: {})
@@ -71,3 +74,48 @@ def test_a_ci_run_writes_no_insights_page(kit, monkeypatch):
     assert kit.services.setup.setup(ci=True, log=lines.append, comps=[])
     assert not (kit.root / "docs/quality/insights").exists()
     assert not any("insights" in l for l in lines)
+
+
+def test_without_pages_the_run_measures_and_writes_none(kit):
+    res = kit.services.insights.run(log=lambda _: None, pages=False)
+    assert res["pages"] == []
+    assert list((kit.root / ".camarones/.cache/insights").glob("*.json"))
+    assert not (kit.root / "docs/quality/insights").exists()
+
+
+def test_setup_without_pages_says_so_in_its_line(kit, monkeypatch):
+    offline(kit, monkeypatch)
+    lines = []
+    assert kit.services.setup.setup(log=lines.append, comps=[], pages=False)
+    assert "✔ insights: 3 repos measured" in lines
+    assert not (kit.root / "docs/quality/insights").exists()
+
+
+def joined_offline(kit, tmp_path, monkeypatch):
+    from test_join_right import joined, offline as offline_mate
+    mate = joined(kit, tmp_path)
+    offline_mate(mate, monkeypatch)
+    monkeypatch.setattr(mate.services.setup, "install_tools", lambda *a, **kw: None)
+    mate.onboard.save_position(mate.root, "tools", "join")
+    repo = mate.root.parent / "api"
+    repo.mkdir(exist_ok=True)
+    git(repo, "init", "-q")
+    history(repo)
+    return mate
+
+
+def test_a_joins_setup_fills_the_cache_and_writes_no_page(kit, tmp_path, monkeypatch):
+    mate = joined_offline(kit, tmp_path, monkeypatch)
+    shutil.rmtree(mate.root / "docs/quality/insights", ignore_errors=True)
+    assert mate.onboard.run_setup(lambda _: None)
+    assert not (mate.root / "docs/quality/insights").exists()
+    assert list((mate.root / ".camarones/.cache/insights").glob("*.json"))
+
+
+def test_the_clis_setup_on_a_join_writes_no_page(kit, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    mate = joined_offline(kit, tmp_path, monkeypatch)
+    from lib.interfaces.cli.commands.machine import Setup
+    Setup().run(SimpleNamespace(profile=None, ci=False), SimpleNamespace(services=mate.services))
+    assert not (mate.root / "docs/quality/insights").exists()
+    assert list((mate.root / ".camarones/.cache/insights").glob("*.json"))
