@@ -8,8 +8,8 @@ from pathlib import Path
 from lib.app import services
 from lib.common import DOCS
 from lib.domain.docs import frontmatter
-from lib.domain.insights.model import (HALF_LIFE_DAYS, HOTSPOT_MIN_COMMITS, HOTSPOT_MIN_RECENT, MAGNET_MIN_FIXES,
-                                       MAGNETS_LISTED, RECENT_DAYS, TOO_LITTLE)
+from lib.domain.insights.model import (HALF_LIFE_DAYS, HOTSPOT_MIN_COMMITS, HOTSPOT_MIN_RECENT, HOTSPOT_TOP,
+                                       MAGNET_MIN_FIXES, MAGNETS_LISTED, RECENT_DAYS, TOO_LITTLE)
 from lib.ports import Log
 
 ESTATE = "quality/insights/index.md"
@@ -40,7 +40,7 @@ TEXT = {
         "the": ("the", "the"),
         "head_none": "No commits yet.",
         "hotspots": "Hotspots",
-        "hotspots_lede": "Code files that change a lot and keep changing. Sorted by churn.",
+        "hotspots_lede": "Production files that change a lot and keep changing. Sorted by churn.",
         "hot_cols": ("File", "Commits", "Lines changed", "Test"),
         "yes": "Yes", "no": "No",
         "magnets": "Bug magnets",
@@ -58,8 +58,9 @@ TEXT = {
         "m_window": "Window: the {months} to the newest commit. Ownership looks back {own}.",
         "m_churn": f"Churn: each commit that changes a file adds 0.5 to the power of its age in days divided by "
                    f"{HALF_LIFE_DAYS}. A change today counts 1. A change {HALF_LIFE_DAYS} days old counts 0.5.",
-        "m_hotspot": f"Hotspot: a code file in the top quarter by churn, with at least {HOTSPOT_MIN_COMMITS} commits "
-                     f"and {HOTSPOT_MIN_RECENT} in the last {RECENT_DAYS} days.",
+        "m_hotspot": f"Hotspot: a production file in the top {HOTSPOT_TOP:.0%} by churn, with at least "
+                     f"{HOTSPOT_MIN_COMMITS} commits and {HOTSPOT_MIN_RECENT} in the last {RECENT_DAYS} days. "
+                     f"Tests are never hotspots.",
         "m_magnet": f"Bug magnet: a code file with at least {MAGNET_MIN_FIXES} fix commits. The ranking uses the "
                     f"same decay.",
         "m_fix": "Fix commit: its type is fix or hotfix, or its subject holds fix, fixes, fixed, bug, bugfix or "
@@ -95,7 +96,7 @@ TEXT = {
         "the": ("el", "los"),
         "head_none": "Todavía no hay commits.",
         "hotspots": "Hotspots",
-        "hotspots_lede": "Archivos de código que cambian mucho y siguen cambiando. Ordenados por churn.",
+        "hotspots_lede": "Archivos de producción que cambian mucho y siguen cambiando. Ordenados por churn.",
         "hot_cols": ("Archivo", "Commits", "Líneas cambiadas", "Test"),
         "yes": "Sí", "no": "No",
         "magnets": "Imanes de bugs",
@@ -113,8 +114,9 @@ TEXT = {
         "m_window": "Ventana: {months} hasta el último commit. La propiedad mira {own} atrás.",
         "m_churn": f"Churn: cada commit que toca un archivo suma 0,5 elevado a su antigüedad en días dividida entre "
                    f"{HALF_LIFE_DAYS}. Un cambio de hoy vale 1. Uno de hace {HALF_LIFE_DAYS} días vale 0,5.",
-        "m_hotspot": f"Hotspot: un archivo de código en el cuarto superior por churn, con al menos "
-                     f"{HOTSPOT_MIN_COMMITS} commits y {HOTSPOT_MIN_RECENT} en los últimos {RECENT_DAYS} días.",
+        "m_hotspot": f"Hotspot: un archivo de producción en el {HOTSPOT_TOP:.0%} superior por churn, con al "
+                     f"menos {HOTSPOT_MIN_COMMITS} commits y {HOTSPOT_MIN_RECENT} en los últimos {RECENT_DAYS} "
+                     f"días. Los tests nunca son hotspots.",
         "m_magnet": f"Imán de bugs: un archivo de código con al menos {MAGNET_MIN_FIXES} commits de arreglo. El "
                     f"orden usa el mismo decaimiento.",
         "m_fix": "Commit de arreglo: su tipo es fix o hotfix, o su asunto contiene fix, fixes, fixed, bug, bugfix "

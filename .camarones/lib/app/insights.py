@@ -19,7 +19,7 @@ from lib.domain.insights.model import MONTH, TOO_LITTLE, Settings
 from lib.ports import Log
 from lib.ports.git_history import GitHistory
 
-FORMAT = 1
+FORMAT = 2
 DIR = CACHE / "insights"
 _CATALOG = ("catalog-info.yaml", "catalog-info.yml")
 

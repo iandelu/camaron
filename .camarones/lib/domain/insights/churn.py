@@ -5,9 +5,11 @@ import math
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
-from lib.domain.insights.model import (DAY, HALF_LIFE_DAYS, HOTSPOT_MIN_COMMITS, HOTSPOT_MIN_RECENT, MAGNET_MIN_FIXES,
-                                       MONTH, RECENT_DAYS, Commit)
+from lib.domain.insights.components import is_test
+from lib.domain.insights.model import (DAY, HALF_LIFE_DAYS, HOTSPOT_MIN_COMMITS, HOTSPOT_MIN_RECENT, HOTSPOT_TOP,
+                                       MAGNET_MIN_FIXES, MONTH, RECENT_DAYS, Commit)
 
 _FIX_TYPE = re.compile(r"^(fix|hotfix)(\([^)]*\))?!?:", re.IGNORECASE)
 _FIX_WORDS = ("fix", "fixes", "fixed", "bug", "bugfix", "hotfix")
@@ -82,8 +84,9 @@ def file_stats(commits: Sequence[Commit], newest: int, months: int, keep: Callab
 
 
 def hotspots(stats: dict[str, FileStats], code_files: int) -> list[str]:
-    slots = math.ceil(code_files / 4)
-    ranked = sorted(stats.values(), key=lambda s: (-s.churn, s.path))[:slots]
+    slots = math.ceil(code_files * HOTSPOT_TOP)
+    production = (s for s in stats.values() if not is_test(PurePosixPath(s.path)))
+    ranked = sorted(production, key=lambda s: (-s.churn, s.path))[:slots]
     return [s.path for s in ranked if s.commits >= HOTSPOT_MIN_COMMITS and s.recent >= HOTSPOT_MIN_RECENT]
 
 

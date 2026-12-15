@@ -29,14 +29,31 @@ def test_bug_fix_subjects():
     assert is_fix("LOB-12 nil check", extra=["lob"])
 
 
-def test_a_hotspot_is_in_the_top_quarter_with_three_commits_and_one_recent():
-    st = file_stats([c(1, "A.java"), c(2, "A.java"), c(3, "A.java"),
-                     c(10, "D.java"), c(20, "D.java"), c(30, "D.java"),
-                     c(100, "B.java"), c(101, "B.java"), c(102, "B.java"), c(1, "C.java")], NOW, 6, ALL)
-    assert hotspots(st, code_files=8) == ["A.java", "D.java"]       # 8 files: 2 slots
-    assert hotspots(st, code_files=4) == ["A.java"]                 # 1 slot
-    assert hotspots(st, code_files=100) == ["A.java", "D.java"]     # B: nothing in 90 days; C: one commit
+def _busy(path, days=1, n=3):
+    return [c(days + i, path) for i in range(n)]
+
+
+def test_only_the_top_five_percent_of_code_files_are_hotspots():
+    commits = [x for i in range(40) for x in _busy(f"F{i:02}.java", n=3 + (i == 7) + 2 * (i == 3))]
+    st = file_stats(commits, NOW, 6, ALL)
+    assert hotspots(st, code_files=40) == ["F03.java", "F07.java"]          # 2 slots of 40
+
+
+def test_the_slots_round_up_so_a_small_repo_still_has_one():
+    st = file_stats(_busy("A.java", n=4) + _busy("B.java") + _busy("C.java"), NOW, 6, ALL)
+    assert hotspots(st, code_files=3) == ["A.java"]
     assert hotspots({}, code_files=0) == []
+
+
+def test_a_test_file_is_never_a_hotspot_and_uses_no_slot():
+    st = file_stats(_busy("src/test/java/ATest.java", n=9) + _busy("src/main/java/A.java", n=4)
+                    + _busy("src/main/java/B.java"), NOW, 6, ALL)
+    assert hotspots(st, code_files=20) == ["src/main/java/A.java"]          # 1 slot, and the test does not take it
+
+
+def test_a_hotspot_needs_three_commits_and_one_in_the_last_ninety_days():
+    st = file_stats(_busy("A.java", n=2) + _busy("B.java", days=100) + _busy("D.java", n=4), NOW, 6, ALL)
+    assert hotspots(st, code_files=100) == ["D.java"]                      # A: 2 commits; B: nothing recent
 
 
 def test_bug_magnets_need_three_fixes_and_rank_by_fix_churn():

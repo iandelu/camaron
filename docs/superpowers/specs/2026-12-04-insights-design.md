@@ -99,8 +99,10 @@ A measure whose input is missing says so and names the command that provides it.
   `insights.exclude` globs (§4). Test files count, and each result marks them as tests.
 - **Churn.** Each commit that touches a file adds `2^(−age/90)`, with age in days before the newest commit. Lines
   added and deleted are shown, but they do not rank: a reformat would inflate them.
-- **Hotspot.** A code file in the top quarter of its repo by churn, with at least 3 commits in the window and 1 in its
-  last 90 days. A repo with fewer than 10 commits in the window reads "too little history".
+- **Hotspot.** A production code file in the top 5 % of its repo's code files by churn, with at least 3 commits in
+  the window and 1 in its last 90 days. Test files are never hotspots. A repo with fewer than 10 commits in the
+  window reads "too little history". (2026-12-15: it was the top quarter, tests included. That flagged too
+  many files on a real service.)
 - **Bug-fix commit.** A subject whose conventional type is `fix` or `hotfix`, or that holds the word fix, fixes, fixed,
   bug, bugfix or hotfix, in any case. `insights.fix_words` (§4) adds words, such as a team's ticket prefix.
 - **Bug magnet.** A code file touched by 3 or more bug-fix commits in the window. Magnets rank by churn counted over
@@ -110,7 +112,8 @@ A measure whose input is missing says so and names the command that provides it.
   those lines.
 - **Component.** A repo with more than one build module (Maven, Gradle or npm workspace) has one component per module,
   as `codemap.split()` names it. A repo with one module has one component per first package below the common root of
-  its production files. It needs no graph. This matches what repowise showed.
+  its production files. It needs no graph. It counts every module and package. repowise groups files by its graph and leaves some out, so its counts are
+  lower.
 - **Bus factor.** Per component: sort its owners by how many owned files they hold. The bus factor is the fewest
   owners that together hold more than half the owned files.
 - **Declared owners.** CODEOWNERS (at the root, `.github/` or `docs/`) and `catalog-info.yaml`'s `spec.owner`. The
