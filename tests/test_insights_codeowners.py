@@ -22,3 +22,20 @@ def test_gitlab_section_lines_are_skipped():
 
 def test_no_rule_gives_no_owners():
     assert co.owners_of("a.txt", co.parse("/src/ @dev\n")) == ()
+
+
+def test_a_star_stays_in_its_folder():
+    assert co.matches("/docs/*", "docs/a.md") and not co.matches("/docs/*", "docs/x/a.md")
+    assert not co.matches("docs/*", "docs/build-app/troubleshooting.md")
+
+
+def test_a_folder_owns_everything_below_it():
+    for pattern in ("docs", "/src/api", "docs/", "docs/**", "**/build/"):
+        path = "src/api/x/A.java" if "api" in pattern else "docs/x/a.md" if "docs" in pattern else "a/build/x/y.txt"
+        assert co.matches(pattern, path), pattern
+
+
+def test_a_backslash_makes_the_next_character_literal():
+    rules = co.parse("docs/a\\ b/ @x\n\\#notes.md @y\n")
+    assert co.owners_of("docs/a b/f.md", rules) == ("@x",)
+    assert co.owners_of("#notes.md", rules) == ("@y",)

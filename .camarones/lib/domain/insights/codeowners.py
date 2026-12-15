@@ -21,7 +21,7 @@ def parse(text: str) -> list[Rule]:
         line = raw.strip()
         if not line or line.startswith(("#", "[", "^[")):
             continue
-        pattern, *rest = line.split()
+        pattern, rest = _split_pattern(line)
         owners = []
         for token in rest:
             if token.startswith("#"):
@@ -31,6 +31,13 @@ def parse(text: str) -> list[Rule]:
     return rules
 
 
+def _split_pattern(line: str) -> tuple[str, list[str]]:
+    i = 0
+    while i < len(line) and not line[i].isspace():
+        i += 2 if line[i] == "\\" else 1
+    return line[:i], line[i:].split()
+
+
 @lru_cache(maxsize=1024)
 def _regex(pattern: str) -> re.Pattern[str]:
     folder = pattern.endswith("/")
@@ -38,28 +45,39 @@ def _regex(pattern: str) -> re.Pattern[str]:
     anchored = body.startswith("/") or "/" in body
     body = body.lstrip("/")
     out = []
+    wild = False
     i = 0
     while i < len(body):
-        if body.startswith("**/", i):
+        if body[i] == "\\" and i + 1 < len(body):
+            out.append(re.escape(body[i + 1]))
+            i += 2
+        elif body.startswith("**/", i):
             out.append("(?:.*/)?")
+            wild = False
             i += 3
         elif body.startswith("/**", i) and i + 3 == len(body):
             out.append("/.*")
+            wild = True
             i += 3
         elif body.startswith("**", i):
             out.append(".*")
+            wild = True
             i += 2
         elif body[i] == "*":
             out.append("[^/]*")
+            wild = True
             i += 1
         elif body[i] == "?":
             out.append("[^/]")
+            wild = True
             i += 1
         else:
             out.append(re.escape(body[i]))
+            wild = wild and body[i] != "/"
             i += 1
     prefix = "" if anchored else "(?:.*/)?"
-    suffix = "/.*" if folder else "(?:/.*)?"
+    # GitHub: a wildcard in the last segment stays in its folder, unlike gitignore.
+    suffix = "/.*" if folder else "" if wild else "(?:/.*)?"
     return re.compile(prefix + "".join(out) + suffix + r"\Z", re.DOTALL)
 
 
