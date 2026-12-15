@@ -76,3 +76,42 @@ def test_a_repo_with_no_code_files_still_gets_a_page(kit):
     commit(kit.ws / "charts", when="2031-03-01T10:00:00Z", files={"values.yaml": "v: 1\n"}, msg="chore: bump")
     kit.services.insights.run(log=lambda _: None)
     assert "No code files" in (kit.root / "docs/quality/insights/charts.md").read_text(encoding="utf-8")
+
+
+def test_the_page_names_the_commit_and_no_branch(measured):
+    cache = measured.root / ".camarones/.cache/insights"
+    before = {p: p.read_bytes() for p in pages(measured)}
+    head = git(measured.ws / "api", "rev-parse", "HEAD").strip()[:8]
+    assert f"Commit {head} · " in (measured.root / "docs/quality/insights/api.md").read_text(encoding="utf-8")
+    assert f"Commit {head} · " in (measured.root / "docs/i18n/es/quality/insights/api.md").read_text(encoding="utf-8")
+    git(measured.ws / "api", "checkout", "-q", "-b", "feature/x")
+    shutil.rmtree(cache)
+    measured.services.insights.run(log=lambda _: None)
+    assert {p: p.read_bytes() for p in before} == before
+    assert " @ " not in (measured.root / "docs/quality/insights/api.md").read_text(encoding="utf-8")
+
+
+def test_counts_of_one_read_right_in_spanish(kit):
+    from lib.app import insights_pages as ip
+    one = {"repo": "api", "head": "f498d313aa", "newest": 1_930_000_000, "months": 1, "ownership_months": 1,
+           "commits": 1, "too_little": False, "code_files": 1, "files": {}, "hotspots": [], "magnets": [],
+           "components": {"a": {"files": 1, "owned": 1, "bus_factor": 1}}, "uncovered_components": [],
+           "uncovered_hotspots": []}
+    page = ip.repo(one, "es")
+    assert "Componentes que dependen de una sola persona: 1 de 1." in page
+    assert "Commit f498d313 · 1 commit en el 1 mes hasta el " in page
+    assert "Repos medidos: 1." in ip.estate({"api": one}, "es")
+    assert "Repos measured: 1." in ip.estate({"api": one}, "en")
+    assert "Commit f498d313 · 1 commit in the 1 month to " in ip.repo(one, "en")
+    assert [ip._n(ip.TEXT[l], "month", n) for l in ("en", "es") for n in (1, 2)] == [
+        "1 month", "2 months", "1 mes", "2 meses"]
+
+
+def test_a_repo_without_code_and_one_with_little_history_pass_the_structure_check(kit):
+    from lib import quality
+    (kit.ws / "charts").mkdir(); git(kit.ws / "charts", "init", "-q", "-b", "main"); add_repo(kit, "charts")
+    commit(kit.ws / "charts", when="2031-03-01T10:00:00Z", files={"values.yaml": "v: 1\n"}, msg="chore: bump")
+    kit.services.insights.run(log=lambda _: None)
+    rows = [r for r in kit.services.doc_status.collect() if r["path"].startswith("quality/insights/")]
+    assert {r["path"] for r in rows} >= {"quality/insights/charts.md", "quality/insights/api.md"}
+    assert quality.check_structure(rows, strict=True) == ([], [])

@@ -23,20 +23,21 @@ TEXT = {
                        "repo by repo, measured from git.",
         "repo_title": "Insights: {repo}",
         "repo_desc": "Hotspots, bug magnets and ownership of {repo}, measured from its git history.",
-        "estate_tldr": "{repos} measured. {hotspots} and {magnets} in all. {single} of {total} components rest on one "
-                       "person.",
+        "estate_tldr": "Repos measured: {repos}. Hotspots: {hotspots}. Bug magnets: {magnets}. Components that rest on "
+                       "one person: {single} of {total}.",
         "estate_none": "No repo is measured yet.",
         "repos": "Repos",
         "estate_cols": ("Repo", "Indexed commit", "Commits in the window", "Hotspots", "Bug magnets",
                         "Components on one person"),
         "of": "{a} of {b}",
         "skipped": {"not cloned": "not cloned"},
-        "tldr": "{hotspots} and {magnets}. {single} of {total} components rest on one person.",
-        "tldr_nocomp": "{hotspots} and {magnets}.",
+        "tldr": "Hotspots: {hotspots}. Bug magnets: {magnets}. Components that rest on one person: {single} of {total}.",
+        "tldr_nocomp": "Hotspots: {hotspots}. Bug magnets: {magnets}.",
         "tldr_little": "Too little history to rank files: {commits} in the last {months}. The ranking needs "
                        f"{TOO_LITTLE} commits.",
         "tldr_nocode": "No code files in this repo, so there is nothing to rank.",
-        "head_line": "{branch} @ {sha} · {commits} in the {months} to {date}",
+        "head_line": "Commit {sha} · {commits} in {the} {months} to {date}",
+        "the": ("the", "the"),
         "head_none": "No commits yet.",
         "hotspots": "Hotspots",
         "hotspots_lede": "Code files that change a lot and keep changing. Sorted by churn.",
@@ -76,20 +77,22 @@ TEXT = {
                        "persona, repo por repo, medido desde git.",
         "repo_title": "Insights: {repo}",
         "repo_desc": "Hotspots, imanes de bugs y propiedad del código de {repo}, medidos desde su historial de git.",
-        "estate_tldr": "{repos} medidos. {hotspots} y {magnets} en total. {single} de {total} componentes dependen "
-                       "de una sola persona.",
+        "estate_tldr": "Repos medidos: {repos}. Hotspots: {hotspots}. Imanes de bugs: {magnets}. Componentes que "
+                       "dependen de una sola persona: {single} de {total}.",
         "estate_none": "Todavía no hay ningún repo medido.",
         "repos": "Repos",
         "estate_cols": ("Repo", "Commit indexado", "Commits en la ventana", "Hotspots", "Imanes de bugs",
                         "Componentes en una sola persona"),
         "of": "{a} de {b}",
         "skipped": {"not cloned": "sin clonar"},
-        "tldr": "{hotspots} y {magnets}. {single} de {total} componentes dependen de una sola persona.",
-        "tldr_nocomp": "{hotspots} y {magnets}.",
+        "tldr": "Hotspots: {hotspots}. Imanes de bugs: {magnets}. Componentes que dependen de una sola persona: "
+                "{single} de {total}.",
+        "tldr_nocomp": "Hotspots: {hotspots}. Imanes de bugs: {magnets}.",
         "tldr_little": "Historial insuficiente para ordenar archivos: {commits} en {months}. El ranking pide "
                        f"{TOO_LITTLE} commits.",
         "tldr_nocode": "Este repo no tiene archivos de código, así que no hay nada que ordenar.",
-        "head_line": "{branch} @ {sha} · {commits} en {months} hasta el {date}",
+        "head_line": "Commit {sha} · {commits} en {the} {months} hasta el {date}",
+        "the": ("el", "los"),
         "head_none": "Todavía no hay commits.",
         "hotspots": "Hotspots",
         "hotspots_lede": "Archivos de código que cambian mucho y siguen cambiando. Ordenados por churn.",
@@ -174,8 +177,8 @@ def _body_estate(results: dict[str, dict], t: dict) -> str:
     if measured:
         singles = [_single(r) for r in measured.values()]
         tldr = t["estate_tldr"].format(
-            repos=_n(t, "repo", len(measured)), hotspots=_n(t, "hotspot", sum(len(r["hotspots"]) for r in measured.values())),
-            magnets=_n(t, "magnet", sum(len(r["magnets"]) for r in measured.values())),
+            repos=len(measured), hotspots=sum(len(r["hotspots"]) for r in measured.values()),
+            magnets=sum(len(r["magnets"]) for r in measured.values()),
             single=sum(s for s, _ in singles), total=sum(n for _, n in singles))
     else:
         tldr = t["estate_none"]
@@ -190,16 +193,16 @@ def _tldr_repo(r: dict, t: dict) -> str:
     if r["too_little"]:
         return t["tldr_little"].format(commits=_n(t, "commit", r["commits"]), months=months)
     single, total = _single(r)
-    hot, mag = _n(t, "hotspot", len(r["hotspots"])), _n(t, "magnet", len(r["magnets"]))
+    hot, mag = len(r["hotspots"]), len(r["magnets"])
     if not total:
         return t["tldr_nocomp"].format(hotspots=hot, magnets=mag)
     return t["tldr"].format(hotspots=hot, magnets=mag, single=single, total=total)
 
 
-def _body_repo(r: dict, t: dict, branch: str) -> str:
+def _body_repo(r: dict, t: dict) -> str:
     files = r["files"]
     if r["head"]:
-        head = t["head_line"].format(branch=branch, sha=r["head"][:8], commits=_n(t, "commit", r["commits"]),
+        head = t["head_line"].format(the=t["the"][r["months"] != 1], sha=r["head"][:8], commits=_n(t, "commit", r["commits"]),
                                      months=_n(t, "month", r["months"]), date=_date(r["newest"]))
     else:
         head = t["head_none"]
@@ -250,17 +253,17 @@ def _estate(results: dict[str, dict], lang: str) -> tuple[dict, str]:
     return _fm(t["estate_title"], t["estate_desc"]), _body_estate(results, t)
 
 
-def _repo(result: dict, lang: str, branch: str) -> tuple[dict, str]:
+def _repo(result: dict, lang: str) -> tuple[dict, str]:
     t, name = TEXT[lang], result["repo"]
-    return _fm(t["repo_title"].format(repo=name), t["repo_desc"].format(repo=name)), _body_repo(result, t, branch)
+    return _fm(t["repo_title"].format(repo=name), t["repo_desc"].format(repo=name)), _body_repo(result, t)
 
 
 def estate(results: dict[str, dict], lang: str) -> str:
     return frontmatter.join_fm(*_estate(results, lang))
 
 
-def repo(result: dict, lang: str, branch: str = "main") -> str:
-    return frontmatter.join_fm(*_repo(result, lang, branch))
+def repo(result: dict, lang: str) -> str:
+    return frontmatter.join_fm(*_repo(result, lang))
 
 
 def _kept(f: Path, shown: str, log: Log) -> bool:
@@ -289,9 +292,8 @@ def _put(f: Path, text: str) -> bool:
 def write(results: dict[str, dict], log: Log = print) -> list[Path]:
     ws = services.current().workspace.workspace()
     langs = [l for l in ws["project"].get("translations", []) if l in TEXT and l != "en"]
-    branches = {r["name"]: r.get("branch", "main") for r in ws.get("repos", [])}
     pages = [(ESTATE, lambda lang: _estate(results, lang))]
-    pages += [(page_of(n), lambda lang, r=r, n=n: _repo(r, lang, branches.get(n, "main")))
+    pages += [(page_of(n), lambda lang, r=r: _repo(r, lang))
               for n, r in results.items() if "skipped" not in r]
     written: list[Path] = []
     for logical, render in pages:
