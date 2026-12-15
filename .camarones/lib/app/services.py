@@ -65,6 +65,7 @@ class Services:
     doc_edit: ModuleType
     translations: ModuleType
     search: ModuleType
+    insights: ModuleType
     guard: ModuleType
     guard_gate: ModuleType
 

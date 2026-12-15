@@ -1,0 +1,186 @@
+"""Git risk of each repo, from its log alone: churn, hotspots, bug magnets, file owners, bus factor and declared
+owners. One JSON result per repo, cached under CACHE and reused while the repo's HEAD and the settings stay the same."""
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from pathlib import Path, PurePosixPath
+
+import yaml
+
+from lib.app import services
+from lib.common import CACHE, repo_dir
+from lib.core import yamlio
+from lib.domain.insights import churn, codeowners, components as comp, owners
+from lib.domain.insights.model import MONTH, TOO_LITTLE, Settings
+from lib.ports import Log
+from lib.ports.git_history import GitHistory
+
+FORMAT = 1
+DIR = CACHE / "insights"
+_CATALOG = ("catalog-info.yaml", "catalog-info.yml")
+
+
+def settings() -> Settings:
+    return Settings.from_raw(services.current().workspace.workspace().get("insights"))
+
+
+def _settings_sha(cfg: Settings) -> str:
+    return hashlib.sha1(json.dumps(asdict(cfg), sort_keys=True).encode("utf-8"), usedforsecurity=False).hexdigest()
+
+
+def _empty(name: str, sha: str | None, newest: int, cfg: Settings, too_little: bool = True) -> dict:
+    return {"format": FORMAT, "repo": name, "head": sha, "newest": newest, "months": cfg.months,
+            "ownership_months": cfg.ownership_months, "settings_sha": _settings_sha(cfg), "commits": 0,
+            "too_little": too_little, "code_files": 0, "files": {}, "hotspots": [], "magnets": [], "components": {},
+            "uncovered_components": [], "uncovered_hotspots": [], "catalog_owner": None}
+
+
+def _catalog_owner(path: Path) -> str | None:
+    for name in _CATALOG:
+        f = path / name
+        if not f.is_file():
+            continue
+        try:
+            data = yamlio.safe_load(f.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
+            return None
+        spec = data.get("spec") if isinstance(data, dict) else None
+        owner = spec.get("owner") if isinstance(spec, dict) else None
+        return owner.strip() or None if isinstance(owner, str) else None
+    return None
+
+
+def _rules(path: Path) -> list[codeowners.Rule]:
+    for location in codeowners.LOCATIONS:
+        f = path / location
+        if f.is_file():
+            try:
+                return codeowners.parse(f.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                return []
+    return []
+
+
+def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
+    head = git.head(path)
+    if head is None:
+        return _empty(name, None, 0, cfg)
+    sha, newest = head
+    window = max(cfg.months, cfg.ownership_months)
+    commits = git.log(path, newest - window * MONTH)
+    code = sorted(p for p in git.tracked(path) if comp.is_code(p) and not any(fnmatch.fnmatch(p, g) for g in cfg.exclude))
+    keep = set(code).__contains__
+    stats = churn.file_stats(commits, newest, cfg.months, keep, cfg.fix_words)
+    count = churn.in_window(commits, newest, cfg.months)
+    too_little = count < TOO_LITTLE
+    hot = [] if too_little else churn.hotspots(stats, len(code))
+    magnets = [] if too_little else churn.bug_magnets(stats)
+
+    ident = owners.identities(((c.email, c.name) for c in commits), cfg.aliases)
+    held = owners.file_owners(commits, newest, cfg.ownership_months, ident, cfg.bots, churn.follow_renames(commits))
+    held = {p: v for p, v in held.items() if keep(p)}
+    names: dict[str, str] = {}
+    for c in sorted(commits, key=lambda c: c.time):
+        names[ident.get(c.email.lower(), c.email.lower())] = c.name
+
+    rules = _rules(path)
+    catalog = _catalog_owner(path)
+
+    def declared(p: str) -> list[str]:
+        return list(codeowners.owners_of(p, rules)) or ([catalog] if catalog else [])
+
+    where = comp.components(code)
+    files = {}
+    for p in sorted(set(stats) | set(held)):
+        s = stats.get(p)
+        owner, share = held.get(p, (None, 0.0))
+        files[p] = {
+            "commits": s.commits if s else 0, "recent": s.recent if s else 0,
+            "churn": round(s.churn, 4) if s else 0.0, "added": s.added if s else 0,
+            "deleted": s.deleted if s else 0, "fixes": s.fixes if s else 0,
+            "test": comp.is_test(PurePosixPath(p)), "hotspot": p in hot, "magnet": p in magnets,
+            "component": where[p], "owner": owner, "owner_name": names.get(owner) if owner else None,
+            "share": round(share, 4), "declared": declared(p),
+        }
+
+    grouped: dict[str, list[str]] = {}
+    for p in code:
+        grouped.setdefault(where[p], []).append(p)
+    parts = {}
+    for cname in sorted(grouped):
+        members = grouped[cname]
+        owned = {p: held[p][0] for p in members if p in held and held[p][0]}
+        parts[cname] = {"files": len(members), "owned": len(owned), "bus_factor": owners.bus_factor(owned),
+                        "declared": sorted({o for p in members for o in declared(p)})}
+
+    result = _empty(name, sha, newest, cfg, too_little)
+    result.update(commits=count, code_files=len(code), files=files, hotspots=hot, magnets=magnets, components=parts,
+                  uncovered_components=[c for c, v in parts.items() if not v["declared"]],
+                  uncovered_hotspots=[p for p in hot if not files[p]["declared"]], catalog_owner=catalog)
+    return result
+
+
+def load(repo: str) -> dict | None:
+    try:
+        data = json.loads((DIR / f"{repo}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _fresh(cached: dict | None, sha: str | None, cfg: Settings) -> bool:
+    return bool(cached) and (cached.get("format"), cached.get("head"), cached.get("months"),
+                             cached.get("ownership_months"), cached.get("settings_sha")) == (
+        FORMAT, sha, cfg.months, cfg.ownership_months, _settings_sha(cfg))
+
+
+def _store(name: str, result: dict) -> None:
+    text = json.dumps(result, ensure_ascii=False, indent=1) + "\n"
+    target = DIR / f"{name}.json"
+    if target.is_file() and target.read_text(encoding="utf-8") == text:
+        return
+    DIR.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _one(name: str, cfg: Settings, git: GitHistory) -> dict:
+    path = repo_dir(name)
+    head = git.head(path)
+    cached = load(name)
+    if _fresh(cached, head[0] if head else None, cfg):
+        return cached
+    result = measure(name, path, cfg, git)
+    _store(name, result)
+    return result
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def _summary(name: str, r: dict) -> str:
+    if r["too_little"]:
+        return f"{name}: too little history ({_plural(r['commits'], 'commit')} in {_plural(r['months'], 'month')})"
+    parts = r["components"]
+    single = sum(1 for c in parts.values() if c["bus_factor"] == 1)
+    tail = f"{single} of {len(parts)} components rest on one person" if parts else "no code components"
+    return f"{name}: {_plural(len(r['hotspots']), 'hotspot')}, {_plural(len(r['magnets']), 'bug magnet')}, {tail}"
+
+
+def run(repos: list[str] | None = None, log: Log = print) -> dict:
+    svc = services.current()
+    cfg = settings()
+    names = list(repos) if repos is not None else svc.workspace.repo_names()
+    cloned = [n for n in names if (repo_dir(n) / ".git").exists()]
+    results: dict[str, dict] = {n: {"skipped": "not cloned"} for n in names}
+    if cloned:
+        with ThreadPoolExecutor(max_workers=min(8, len(cloned))) as pool:
+            for n, r in zip(cloned, pool.map(lambda n: _one(n, cfg, svc.git_history), cloned)):
+                results[n] = r
+    for n in names:
+        log(f"{n}: not cloned" if "skipped" in results[n] else _summary(n, results[n]))
+    return {"repos": results, "pages": []}

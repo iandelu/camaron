@@ -185,6 +185,11 @@ def _search() -> object:
     return search
 
 
+def _insights() -> object:
+    from lib.app import insights
+    return insights
+
+
 PROVIDERS: dict[str, Callable[[], object]] = {
     "launcher": _launcher,
     "diagrams": _diagrams,
@@ -218,6 +223,7 @@ PROVIDERS: dict[str, Callable[[], object]] = {
     "doc_edit": _doc_edit,
     "translations": _translations,
     "search": _search,
+    "insights": _insights,
     "worktrees": _worktrees,
     "guard": _guard,
     "guard_gate": _guard_gate,
