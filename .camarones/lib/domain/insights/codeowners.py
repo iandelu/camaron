@@ -17,7 +17,7 @@ class Rule:
     owners: tuple[str, ...]
 
 
-_SECTION = re.compile(r"\^?\[[^\]]*\](?:\[\d+\])?(.*)\Z")
+_SECTION = re.compile(r"\^?\[[^\]]*\](?:\[\d*\])?(?=[\s@]|\Z)(.*)\Z")
 
 
 def _owners(tokens: list[str]) -> tuple[str, ...]:
@@ -37,7 +37,7 @@ def parse(text: str) -> list[Rule]:
         if not line or line.startswith("#"):
             continue
         if section := _SECTION.match(line):
-            default = _owners(section.group(1).split())
+            default = tuple(o for o in _owners(section.group(1).split()) if "@" in o)
             continue
         pattern, rest = _split_pattern(line)
         rules.append(Rule(pattern, _owners(rest) or default))

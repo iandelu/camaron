@@ -69,3 +69,9 @@ def test_a_path_that_exists_at_head_is_never_an_alias():
     assert follow_renames(commits, live)("Foo.java") == "Foo.java"
     assert file_stats(commits, NOW, 6, ALL, live=live)["Foo.java"].commits == 2
     assert follow_renames(commits)("Foo.java") == "FooImpl.java"
+
+
+def test_a_rename_chain_follows_to_the_end_and_a_live_name_stays():
+    commits = [c(1, "B.java"), c(5, renames=[("B.java", "C.java")]), c(9, renames=[("A.java", "B.java")])]
+    follow = follow_renames(commits, {"B.java", "C.java"})
+    assert (follow("A.java"), follow("B.java"), follow("C.java")) == ("C.java", "B.java", "C.java")

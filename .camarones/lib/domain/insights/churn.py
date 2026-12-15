@@ -36,9 +36,9 @@ def follow_renames(commits: Sequence[Commit], live: Container[str] = ()) -> Call
     alias: dict[str, str] = {}
     for commit in commits:
         for f in commit.files:
-            if f.old_path and f.old_path not in live:
+            if f.old_path:
                 alias[f.old_path] = alias.get(f.path, f.path)
-    return lambda p: alias.get(p, p)
+    return lambda p: p if p in live else alias.get(p, p)
 
 
 def is_fix(subject: str, extra: Sequence[str] = ()) -> bool:

@@ -69,3 +69,12 @@ def test_more_rules_than_the_cache_used_to_hold_compile_once():
     for i in range(50):
         co.owners_of(f"svc{i}/src/F{i}.java", rules)
     assert co._regex.cache_info().misses <= 1100
+
+
+def test_a_spaced_approval_count_is_not_an_owner():
+    rules = co.parse("[Backend] [2] @team\n/api/\n")
+    assert co.owners_of("api/A.java", rules) == ("@team",)
+
+
+def test_a_character_class_pattern_is_a_rule_not_a_section():
+    assert co.parse("[Bb]in/ @x\n") == [co.Rule("[Bb]in/", ("@x",))]
