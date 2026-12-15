@@ -83,7 +83,9 @@ A measure whose input is missing says so and names the command that provides it.
 ### 3.1 Git risk (S1)
 
 - **Window.** Commits whose author time falls in the `months` (default 6) before the repo's newest commit. The window
-  ends at that commit, not today, so a pinned repo gives the same answer every day. Merges are left out.
+  ends at that commit, not today, so a pinned repo gives the same answer every day. Merges are left out. The window
+  ends at that commit's committer time, because a rebase keeps an old author time. An author time after it counts as
+  age 0.
 - **Reading the log.** One `git -c core.quotepath=off log -z --no-merges --numstat -M --format=…` per repo, with
   author time as a UTC epoch. Paths never go on the command line.
 - **Renames.** Within the window a file's history follows its renames, and it counts under its newest path.

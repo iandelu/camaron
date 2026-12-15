@@ -308,7 +308,7 @@ def measure_insights(log: Log, pages: bool) -> None:
     try:
         res = services.current().insights.run(log=log, pages=pages)
     except Exception as e:                                   # a failed measure must never undo an install
-        log(f"⚠ insights skipped: {e}")
+        log(f"⚠ insights skipped: {str(e) or type(e).__name__}")
         return
     n = sum(1 for r in res["repos"].values() if "skipped" not in r)
     log(f"✔ insights: {n} {'repo' if n == 1 else 'repos'} measured" + (", pages in docs/quality/insights/" if pages else ""))

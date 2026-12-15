@@ -157,6 +157,18 @@ def _one(name: str, cfg: Settings, git: GitHistory) -> dict:
     return result
 
 
+def _reason(e: Exception) -> str:
+    lines = [line.strip() for line in str(e).splitlines() if line.strip()]
+    return lines[0] if lines else type(e).__name__
+
+
+def _measured(name: str, cfg: Settings, git: GitHistory) -> dict:
+    try:
+        return _one(name, cfg, git)
+    except Exception as e:                                  # one repo's failure must not stop the others
+        return {"skipped": "not measured", "reason": _reason(e)}
+
+
 def _plural(n: int, word: str) -> str:
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
 
@@ -173,7 +185,7 @@ def _summary(name: str, r: dict) -> str:
 def _estate(asked: dict[str, dict], known: list[str]) -> dict[str, dict]:
     out = {}
     for n in known:
-        if n in asked:
+        if n in asked and "reason" not in asked[n]:
             out[n] = asked[n]
             continue
         cached = load(n)
@@ -193,8 +205,10 @@ def run(repos: list[str] | None = None, log: Log = print, pages: bool = True) ->
     results: dict[str, dict] = {n: {"skipped": "not cloned"} for n in names}
     if cloned:
         with ThreadPoolExecutor(max_workers=min(8, len(cloned))) as pool:
-            for n, r in zip(cloned, pool.map(lambda n: _one(n, cfg, svc.git_history), cloned)):
+            for n, r in zip(cloned, pool.map(lambda n: _measured(n, cfg, svc.git_history), cloned)):
                 results[n] = r
     for n in names:
-        log(f"{n}: not cloned" if "skipped" in results[n] else _summary(n, results[n]))
+        r = results[n]
+        log(f"⚠ {n}: not measured: {r['reason']}" if "reason" in r
+            else f"{n}: not cloned" if "skipped" in r else _summary(n, r))
     return {"repos": results, "pages": insights_pages.write(_estate(results, known), log) if pages else []}

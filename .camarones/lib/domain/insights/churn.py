@@ -60,7 +60,7 @@ def file_stats(commits: Sequence[Commit], newest: int, months: int, keep: Callab
     for commit in commits:
         if commit.time < start:
             continue
-        age = newest - commit.time
+        age = max(0, newest - commit.time)
         weight = 2 ** (-age / DAY / HALF_LIFE_DAYS)
         fix = is_fix(commit.subject, extra_fix_words)
         seen: set[str] = set()

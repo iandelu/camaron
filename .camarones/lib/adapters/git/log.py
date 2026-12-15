@@ -2,42 +2,64 @@
 lib/ports/git_history.py."""
 from __future__ import annotations
 
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from lib.core.process import out, run
+from lib.core.process import run
 from lib.domain.insights.model import Commit, FileChange
 
-_QUIET = ("-c", "core.quotepath=off")
+_QUIET = ("-c", "core.quotepath=off", "-c", "log.showSignature=false", "-c", "i18n.logOutputEncoding=UTF-8")
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return run(["git", "-C", str(repo), *_QUIET, *args], capture=True, check=False)
+
+
+def _failure(r: subprocess.CompletedProcess) -> RuntimeError:
+    lines = [line.strip() for line in (r.stderr or "").splitlines() if line.strip()]
+    return RuntimeError(lines[0] if lines else f"git exited {r.returncode}")
+
+
+def _ok(r: subprocess.CompletedProcess) -> str:
+    if r.returncode != 0:
+        raise _failure(r)
+    return r.stdout or ""
 
 
 def head(repo: Path) -> tuple[str, int] | None:
-    text = out(["git", "-C", str(repo), "log", "-1", "--format=%H%x1f%at", "HEAD"])
-    if not text:
-        return None
-    sha, at = text.split("\x1f")
+    r = _git(repo, "log", "-1", "--format=%H%x1f%ct", "HEAD")
+    if r.returncode != 0:
+        _ok(_git(repo, "rev-parse", "--git-dir"))
+        if _git(repo, "rev-parse", "--verify", "--quiet", "HEAD").returncode != 0:
+            return None
+        raise _failure(r)
+    sha, at = r.stdout.strip().split("\x1f")
     return sha, int(at)
 
 
 def tracked(repo: Path) -> list[str]:
-    r = run(["git", "-C", str(repo), *_QUIET, "ls-tree", "-r", "-z", "--name-only", "HEAD"], capture=True, check=False)
-    if r.returncode != 0:
-        return []
-    return [p for p in (r.stdout or "").split("\0") if p]
+    return [p for p in _ok(_git(repo, "ls-tree", "-r", "-z", "--name-only", "HEAD")).split("\0") if p]
+
+
+def show(repo: Path, path: str) -> str | None:
+    r = _git(repo, "show", f"HEAD:{path}")
+    return r.stdout if r.returncode == 0 else None
+
+
+def shallow(repo: Path) -> bool:
+    return _git(repo, "rev-parse", "--is-shallow-repository").stdout.strip() == "true"
 
 
 def log(repo: Path, since: int) -> list[Commit]:
     iso = datetime.fromtimestamp(since, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    base = ["git", "-C", str(repo), *_QUIET, "log", "-z", "--no-merges", "--numstat", "-M",
-            "--format=%x1e%H%x1f%at%x1f%aE%x1f%aN%x1f%s"]
+    base = ["log", "-z", "--no-merges", "--numstat", "-M", "--format=%x1e%H%x1f%at%x1f%aE%x1f%aN%x1f%s"]
     # --since alone stops at the first commit whose committer time is older, so a rebased or merged history loses
     # commits; --since-as-filter (git 2.37) keeps walking. Older gits take the plain flag.
-    r = run([*base, f"--since-as-filter={iso}"], capture=True, check=False)
-    if r.returncode != 0:
-        r = run([*base, f"--since={iso}"], capture=True, check=False)
-    if r.returncode != 0:
-        return []
-    commits = [_commit(record) for record in (r.stdout or "").split("\x1e")[1:]]
+    r = _git(repo, *base, f"--since-as-filter={iso}")
+    if r.returncode != 0 and "since-as-filter" in (r.stderr or ""):
+        r = _git(repo, *base, f"--since={iso}")
+    commits = [_commit(record) for record in _ok(r).split("\x1e")[1:]]
     return [c for c in commits if c.time >= since]
 
 

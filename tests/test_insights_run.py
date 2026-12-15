@@ -104,3 +104,50 @@ def test_a_stale_format_in_the_cache_is_not_shown_for_a_repo_not_asked_for(measu
     measured.services.insights.run(["api"], **QUIET)
     estate = next(p for p in _bytes(measured) if p.name == "index.md" and "i18n" not in p.parts)
     assert "| web | not measured |" in estate.read_text(encoding="utf-8")
+
+
+def _all_bytes(kit):
+    cache = kit.root / ".camarones/.cache/insights"
+    return {**{p: p.read_bytes() for p in sorted(cache.glob("*.json"))}, **_bytes(kit)}
+
+
+def test_a_git_failure_is_reported_and_keeps_the_good_page_and_cache(measured, monkeypatch):
+    before = _all_bytes(measured)
+    commit(measured.ws / "api", when="2031-03-20T10:00:00Z", files={A: "new\n"}, msg="feat: more")
+    lines = []
+
+    def boom(*a):
+        raise RuntimeError("fatal: broken pipe\nmore detail")
+
+    monkeypatch.setattr(measured.services.git_history, "log", boom)
+    out = measured.services.insights.run(["api"], log=lines.append)
+    assert out["repos"]["api"] == {"skipped": "not measured", "reason": "fatal: broken pipe"}
+    assert "⚠ api: not measured: fatal: broken pipe" in lines
+    assert _all_bytes(measured) == before
+    assert "broken pipe" not in "".join(p.read_text(encoding="utf-8") for p in _bytes(measured))
+
+
+def test_the_estate_row_of_a_failed_repo_shows_its_last_result(measured, monkeypatch):
+    commit(measured.ws / "api", when="2031-03-20T10:00:00Z", files={A: "new\n"}, msg="feat: more")
+    monkeypatch.setattr(measured.services.git_history, "log", lambda *a: (_ for _ in ()).throw(ValueError()))
+    out = measured.services.insights.run(["api"], log=lambda _: None)
+    assert out["repos"]["api"]["reason"] == "ValueError"
+    estate = next(p for p in _bytes(measured) if p.name == "index.md" and "i18n" not in p.parts)
+    assert "[api](api.md)" in estate.read_text(encoding="utf-8")
+
+
+def test_a_rebased_head_with_an_old_author_time_gives_no_weight_above_one(kit):
+    import os
+    repo = kit.ws / "api"
+    history(repo)
+    env = {**os.environ, "GIT_AUTHOR_DATE": "2030-03-01T10:00:00Z", "GIT_COMMITTER_DATE": "2031-03-20T10:00:00Z"}
+    (repo / A).write_text("rebased\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "feat: rebased", env=env)
+    f = measure(kit, "api")["files"][A]
+    assert f["churn"] <= f["commits"]
+
+
+def test_a_repo_with_no_commits_still_reads_too_little_history_after_the_failure_rules(kit):
+    (kit.ws / "fresh").mkdir(); git(kit.ws / "fresh", "init", "-q", "-b", "main"); add_repo(kit, "fresh")
+    assert measure(kit, "fresh")["too_little"]

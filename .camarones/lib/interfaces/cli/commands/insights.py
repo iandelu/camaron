@@ -47,7 +47,7 @@ class Insights(Command):
         out = cli.services.insights.run(args.repo, log=(lambda _: None) if args.json else print)
         if args.json:
             print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
-        return 0
+        return 1 if any("reason" in r for r in out["repos"].values()) else 0
 
     @staticmethod
     def _risk(args: argparse.Namespace, cli: CliContext) -> int:

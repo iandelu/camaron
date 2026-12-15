@@ -130,3 +130,17 @@ def test_run_json_is_one_json_document_on_a_hit_and_on_a_measure(measured):
         assert r.returncode == 0, r.stderr
         assert set(json.loads(r.stdout)) == {"repos", "pages"}
         shutil.rmtree(measured.root / ".camarones/.cache/insights")
+
+
+def test_one_bad_repo_of_three_leaves_two_measured_and_exits_1(measured):
+    (measured.ws / "web" / ".git" / "HEAD").write_text("garbage\n", encoding="utf-8")
+    r = cli(measured, "--json")
+    out = json.loads(r.stdout)
+    assert r.returncode == 1
+    assert "reason" in out["repos"]["web"] and "files" in out["repos"]["api"] and "files" in out["repos"]["worker"]
+
+
+def test_a_repo_that_is_not_cloned_is_not_a_failure(kit):
+    from fixtures.insights import add_repo
+    add_repo(kit, "ghost")
+    assert cli(kit).returncode == 0
