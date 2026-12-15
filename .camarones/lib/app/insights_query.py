@@ -50,8 +50,8 @@ def risk(targets: Sequence[str] = (), repo: str | None = None) -> dict:
     names = services.current().workspace.repo_names()
     scope = _pick(repo, names) if repo is not None else None
     out: dict = {"files": [], "missing": [], "unmeasured": []}
-    if repo is not None and scope is None:
-        out["missing"] = list(targets) or [repo]
+    if repo is not None and scope is None and not targets:
+        out["missing"] = [repo]
         return out
     cache = {n: insights.load(n) for n in names}
 

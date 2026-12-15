@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -114,3 +115,18 @@ def test_an_old_format_cache_is_unmeasured(measured):
     for out in (measured.services.insights_query.risk([], "api"),
                 measured.services.insights_query.risk(["api:src/main/java/a/A.java"])):
         assert out["unmeasured"] == ["api"] and out["files"] == [] and out["missing"] == []
+
+
+def test_targets_are_answered_whatever_the_repo_name(measured):
+    q = measured.services.insights_query.risk
+    out = q(["api:src/main/java/a/A.java"], "nope")
+    assert [f["repo"] for f in out["files"]] == ["api"] and out["missing"] == []
+    assert q([], "nope")["missing"] == ["nope"]
+
+
+def test_run_json_is_one_json_document_on_a_hit_and_on_a_measure(measured):
+    for _ in range(2):
+        r = cli(measured, "--json")
+        assert r.returncode == 0, r.stderr
+        assert set(json.loads(r.stdout)) == {"repos", "pages"}
+        shutil.rmtree(measured.root / ".camarones/.cache/insights")
