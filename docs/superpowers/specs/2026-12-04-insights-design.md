@@ -5,7 +5,8 @@ agent context and team reports both, heavy items included, cheap slices first. C
 
 Roadmap: `~/.claude/plans/quiero-compiar-la-funcionalidades-lively-umbrella.md` (track B). This spec holds no code.
 
-**Status:** approved by the user on 2026-12-04. Next: one plan per slice, S1 first.
+**Status:** approved by the user on 2026-12-04. Amended on 2026-12-15 (§16), for the user's approval. Next: one plan
+per slice, S1 first.
 
 ## 1. Intent
 
@@ -87,6 +88,13 @@ A measure whose input is missing says so and names the command that provides it.
   author time as a UTC epoch. Paths never go on the command line.
 - **Renames.** Within the window a file's history follows its renames, and it counts under its newest path.
 - **Identity.** A person is their mailmap-aware email (`%aE`), lowercased. Names appear only in `--json` and MCP.
+  repowise once counted one person as three (0.54), so two more merges follow:
+  - emails that share one mailmap-aware name (`%aN`) of two words or more, compared without case, accents or extra
+    spaces;
+  - the groups listed in `insights.aliases` (§4).
+- **Bots.** An author whose name ends in `[bot]`, or whose name or email is in `insights.bots`, adds churn but never
+  owns a file. Bots never lower a bus factor. An owner's share counts human lines only: a bot's lines leave both sides
+  of the share.
 - **Code files.** Files present at the newest commit whose extension is in the kit's code list, minus the
   `insights.exclude` globs (§4). Test files count, and each result marks them as tests.
 - **Churn.** Each commit that touches a file adds `2^(−age/90)`, with age in days before the newest commit. Lines
@@ -152,17 +160,24 @@ A measure whose input is missing says so and names the command that provides it.
 - **Entry points.** A kit data file, `lib/insights/entrypoints.yaml`, lists what makes code reachable with no caller:
   framework annotations (Spring, JAX-RS, CDI, Quarkus, JUnit), `main` methods, `META-INF/services`,
   `spring.factories`, Angular modules and routes. A project adds its own under `insights.entrypoints` (§4).
-- **Unreachable file.** A production code file with no incoming edge from another file, that is not an entry point.
-- **Unused export.** A public class or function with no incoming edge from another file.
+- **Source files only.** Dead code reads code files. Resources, build and config files never count as dead:
+  `src/*/resources/**`, `*.xml`, `*.yml`, `*.yaml`, `*.properties` and `*.json`. repowise flagged config that a tool
+  loads by name (0.54).
+- **Tests do not keep code alive.** JUnit's annotations make test files entry points, so a test file is never dead.
+  An edge from a test file does not make a production file reachable.
+- **Unreachable file.** A production code file with no incoming edge from another production file, that is not an
+  entry point. A file that only tests reach is listed apart, as "reached only by tests".
+- **Unused export.** A public class or function with no incoming edge from another production file.
 - **Confidence.**
   - High: the symbol's simple name appears nowhere else in the repo, as code or text.
   - Medium: the name appears only in strings or config.
   - Low: the file matches an entry-point pattern loosely, such as a name ending in `Config`.
   - Pages list high confidence only. `--json` and MCP give every tier.
-- **Dismissals.** `camaron insights dismiss <finding> --why "<reason>"` records a false positive in the team's
-  `cam-docs/.camarones/insights.yaml`. A dismissed finding leaves pages and MCP; `--json` still lists it, marked.
+- **False positives** are marked as §3.9 says. `camaron insights dismiss <finding> --why "<reason>"` is the short form
+  of `mark <finding> false-positive`.
 - **Spike first.** One task measures false positives on the sandbox and on a copy of a real service. The target is
   at most one high-confidence false positive per repo. If it misses, high confidence is narrowed until it holds.
+  The spike also checks that a class named only in a resources file stays at medium confidence.
 
 ### 3.5 Code health (S5)
 
@@ -228,21 +243,119 @@ A measure whose input is missing says so and names the command that provides it.
   ("Compared with a quarter ago"). With no such snapshot, the page says so.
 - Snapshots are shared in cam-docs (§4), so the whole team reads one trend.
 
+### 3.9 Findings as a worklist (S9)
+
+repowise's report gives each item an id, a file and line, and a prompt, and the person marks it as they go (0.62).
+Insights adopts that for every finding: hotspot, bug magnet, cycle, dead code, health, dangling call and seam.
+
+- **Id.** `in_` and the first 10 hex digits of a SHA-1 over the finding's kind, repo, path and subject. The subject is
+  the symbol, the sorted members of a cycle, or the contract id. Line numbers stay out, so an edit above a finding
+  keeps its id.
+- **A rename** gives a new id. The old finding counts as gone.
+- **Ids start with S9.** Pages and `--json` from S1 to S8 list findings without ids; S9 adds them everywhere.
+- **States,** one small file per marked finding: `cam-docs/.camarones/insights/marks/<id>.yaml`. Each holds the state,
+  the reason, the commit time of the repo's newest commit, and the graph's commit for graph findings. No person's
+  name. Two people marking different findings never clash in git; the same finding clashes as pages do (§5).
+- **What `done` accepts.** Only findings that a code change can remove: cycles, dead code, code health and dangling
+  calls. Hotspots, bug magnets, bus factor and seams come from history, so they take `ack`, `false-positive` or
+  `snooze`. `mark <id> done` on them is refused, with that reason.
+
+| State | Set by | Effect |
+|---|---|---|
+| open | the run | listed everywhere |
+| done | `mark <id> done` | leaves "Do these first". A run whose input is newer than the mark and still finds it opens it again, marked "came back". |
+| ack | `mark <id> ack --why` | kept on purpose: leaves "Do these first", stays in its section |
+| false-positive | `mark <id> false-positive --why`, or `dismiss` | leaves pages and MCP; `--json` lists it, marked |
+| snoozed | `mark <id> snooze [--days 14]` | leaves "Do these first" until the repo's newest commit is that many days past the marked one |
+
+- **"Newer input"** means the repo's newest commit for a history or source finding, and the graph's commit for a graph
+  finding. A graph that is still older than the mark keeps the finding at "done" and says "graph behind".
+- **Snoozes run on the commit clock,** never on today's date. Two people at the same commits still write the same
+  bytes.
+- **Gone findings.** A run drops the mark of every finding it measured and no longer finds. A run with `--repo` or
+  `--only` drops only marks inside what it measured. False positives are kept, in case the finding comes back.
+- **`camaron insights findings --since-last`** compares with the previous run on this machine, which the cache keeps.
+  It lists what is new, what is gone and what came back.
+- **Prompts,** in the shape of track C's "Copy prompt":
+  - `camaron insights prompt <id>` says what the finding is, its file and line, and why it matters (the measure's
+    "How" line). It then says what done means, and ends with the `mark <id> done` command.
+  - `camaron insights prompt --all` is the loop. Run `camaron insights findings --json`, fix the first open item of
+    "Do these first" that accepts `done`, mark it, and run again. Stop after five items, or when none is left.
+- **Pages** show each item's id beside it, so a person can mark it. A repo page counts its acknowledged, snoozed and
+  false-positive findings in one line.
+
+### 3.10 Why a file is shaped this way (S10)
+
+repowise's `why <path>` leads with the decisions in force, then git history and the comments that state a reason
+(0.61). Camarón already holds the decisions; it lacks the query by file.
+
+- **`camaron why <repo:path> [--json]`** answers in four parts, with no model:
+  1. **Decisions,** found two ways:
+     - **Directly:** `c4_lookup.decision_pages()` lists each ADR's code sources. An ADR counts when one of them covers
+       the file, by `anchors.covers()`: the file itself, a folder holding it, or a glob that matches it.
+     - **Through C4:** the C4 elements whose `code` anchors cover the file, each passed to
+       `c4_lookup.decisions_about(fqn)` with no limit. That function takes an element, not a file.
+     - **Order,** by `adr_doc.status_of`: accepted first, as "in force". Proposed and unknown follow as "not in force".
+       Superseded, rejected and deprecated close the list as history. An ADR found both ways is listed once.
+  2. **Pages:** the pages whose `x-sources` cite it, each with its trust (draft, confirmed, needs-reconfirm).
+  3. **Commits:** the last 10 commits that touched it, following renames, as date, short hash and subject. Commits
+     whose subject or body gives a reason come first. Reason words: because, so that, to avoid, instead of, porque,
+     para que, para evitar, en vez de.
+  4. **Comments:** at most five comment lines in the file that hold `NOTE:`, `WHY:`, `HACK`, `WORKAROUND`, because or
+     porque, with their line numbers.
+- **No names.** Authors appear only in `--json`, as for the other measures.
+- **Agents, with no new MCP tool:** `code_risk` gains `decisions` (the ids and titles in force) and `cited_by` (the
+  pages) for each file. The prompt hook's "Risk:" block adds "governed by ADR-0007" for a file with a decision in
+  force. It skips a decision the C4 block of `prompt_context` already served.
+- **The index.** `risk-index.json` gains the ids in force per file. `camaron insights` computes them, so the hook
+  still never computes.
+
+### 3.11 Corrections learned from agents' commands (S11)
+
+repowise's `corrections` reads local agent transcripts for commands an agent keeps getting wrong. It keeps them in a
+block of AGENTS.md. This is not a code-risk measure: it has its own command and modules (§7).
+
+- **`camaron corrections [--days 30] [--min-count 2] [--write | --remove] [--json]`.** It only reports, unless
+  `--write` is given. Setup never runs it.
+- **What it reads:** Claude Code's transcripts for the workspace root and every folder below it. Nothing leaves the
+  machine. Codex and other agents can come later.
+  - `sessions.claude_dir()` maps one folder. S11 scans `~/.claude/projects/` for every folder whose name starts with
+    the workspace root's, and keeps the lines whose `cwd` lies inside the workspace.
+  - `harness/transcripts.py` reads only tokens and time. S11 needs a new reader of `tool_use` and `tool_result`
+    blocks; `adapters/runners/claude.py` already reads `is_error`.
+- **A fumble:** a Bash call whose result is an error (`is_error`, "Exit code N"). Within the next three Bash calls of
+  the same session, a call to the same program must then succeed with different text. The program is the first word
+  after any leading `cd … &&` and `NAME=value` parts.
+- **A correction:** a failed and working pair seen in at least `--min-count` sessions. At most ten, ranked by sessions.
+- **The block.** `--write` keeps them in cam-docs' AGENTS.md, between `<!-- camarones:corrections:start -->` and
+  `<!-- camarones:corrections:end -->`. It sits outside the kit's own block, so `refresh_block` on upgrade keeps it.
+  `--remove` takes it out.
+- **One line each:** "`mvn -pl orders test` fails here (exit 1); `./mvnw -pl orders-api test` works. Seen in 3
+  sessions."
+- **Safety:**
+  - A command that may hold a secret is dropped: `token`, `password`, `secret`, `Authorization`, `-H`, `-u x:y`,
+    `key=`, or a URL with a user.
+  - When gitleaks is installed, the block passes its scan before it is written.
+  - Home paths become `~`, and commands over 200 characters are dropped. Command output is never quoted.
+- **The team decides.** The block reaches others only when someone commits cam-docs. `--write` prints what changed.
+
 ## 4. Where the data lives
 
 | What | Where | Shared |
 |---|---|---|
 | Per-repo results | `cam-docs/.camarones/.cache/insights/<repo>.json` | no (git-ignored) |
 | Stamp of each result | inside it: format version, HEAD, window, graph file's size and mtime, tool versions | no |
-| The hook's index | `.cache/insights/risk-index.json`: per file, its flags only; under 200 KB on a large workspace | no |
+| The hook's index | `.cache/insights/risk-index.json`: per file, its flags and decisions in force; under 200 KB on a large workspace | no |
 | Snapshots | `cam-docs/.camarones/insights/snapshots/<repo>.jsonl`, one line per week, the last 104 | yes |
-| Dismissed findings | `cam-docs/.camarones/insights.yaml` | yes |
+| Findings' marks | `cam-docs/.camarones/insights/marks/<id>.yaml`, one per marked finding (§3.9) | yes |
 | Settings | `workspace.yaml` → `insights:` | yes |
 | Pages | `docs/quality/insights/` and their translations | yes |
+| Corrections | a managed block of cam-docs' `AGENTS.md`, only after `corrections --write` (§3.11) | yes, once committed |
 
 - **A cached result is reused** while its stamp matches. A run that finds nothing changed rewrites nothing.
 - **`insights:` keys,** all optional: `months` (6), `ownership_months` (24), `exclude` (globs), `fix_words`,
-  `entrypoints`, and `health` (`auto` or `off`).
+  `entrypoints`, and `health` (`auto` or `off`). The amendment adds `aliases` (lists of emails that are one person)
+  and `bots` (names or emails).
 - **A pull that clashes** on a snapshot file takes the team's side, as for the pages.
 
 ## 5. Pages
@@ -253,7 +366,7 @@ A measure whose input is missing says so and names the command that provides it.
   - Then the sections "Where to start", "Contracts and dangling calls", "Riskiest seams" and "Compared with a quarter
     ago".
 - **`docs/quality/insights/<repo>.md`, one per repo.**
-  - "Do these first": at most three items, the top of fix first, dead code and cycles.
+  - "Do these first": at most three open items, the top of fix first, dead code and cycles, each with its id (§3.9).
   - Then one section per measure: hotspots, bug magnets, ownership, code health, dead code, test reach, import cycles,
     entry points and trend.
 - **Each slice adds its sections.** A section whose measure has not run says "Not measured yet" and gives the command.
@@ -300,7 +413,12 @@ main @ 1a2b3c4d · 60 commits in the 6 months to 2026-11-20 · graph from 2026-1
 | `camaron insights change [--base REF] [--files <repo:path>,…] [--json]` | score a change, with its reasons | S2 |
 | `camaron insights impact <repo:path> [--to <repo:path>] [--json]` | blast radius, or the path between two files | S3 |
 | `camaron insights findings [--kind cycles\|dead\|health\|dangling\|seams] [--repo X] [--json]` | open findings | S3 |
-| `camaron insights dismiss <finding> --why "<reason>"` | record a false positive | S4 |
+| `camaron insights findings --since-last` | new, gone and came back since this machine's previous run | S9 |
+| `camaron insights mark <id> done\|ack\|false-positive\|snooze [--why "<reason>"] [--days N] [--json]` | change a finding's state | S9 |
+| `camaron insights dismiss <id> --why "<reason>"` | short form of `mark <id> false-positive` | S9 |
+| `camaron insights prompt <id>\|--all` | the prompt that hands one finding, or the loop, to the person's agent | S9 |
+| `camaron why <repo:path> [--json]` | decisions, pages, commits and comments behind a file | S10 |
+| `camaron corrections [--days N] [--min-count N] [--write\|--remove] [--json]` | commands agents keep getting wrong | S11 |
 | `camaron insights flows <entry\|repo:path> [--json]` | execution flows | S7 |
 | `camaron insights events [--json]` | trend events | S8 |
 
@@ -310,26 +428,38 @@ main @ 1a2b3c4d · 60 commits in the 6 months to 2026-11-20 · graph from 2026-1
 
 ### 6.2 MCP
 
-Five tools, in a new `lib/interfaces/mcp/insights.py`. `mcp.py` is 510 lines, so it only merges this module's
+Five tools, in a new package `lib/interfaces/mcp/`, module `insights.py`; both it and `lib/mcp.py` are in the
+interfaces layer (`layers.yaml`). `mcp.py` is 510 lines, so it only merges this module's
 `TOOLS` and `HANDLERS`.
 
 | Tool | Arguments | Answers |
 |---|---|---|
-| `code_risk` | `files` or `repo` | per file: hotspot, bug fixes, owner share and name, component bus factor, test reach, health |
+| `code_risk` | `files` or `repo` | per file: hotspot, bug fixes, owner share and name, component bus factor, test reach, health; from S10, `decisions` and `cited_by` |
 | `code_change_risk` | `base` or `files` | the score, the level and the reasons |
 | `code_impact` | `target`, optional `to` | blast radius, or the dependency path |
-| `code_findings` | `repo`, optional `kind` | open findings, every confidence tier |
+| `code_findings` | `repo`, optional `kind` | open findings, every confidence tier; from S9, each with its id and state |
 | `code_flows` | `entry` or `file` | flows from an entry point, or through a file |
 
 repowise tools Camarón already answers: `get_context` → `ask` and the prompt hook; `get_architecture` and
 `get_conformance` → `architecture` and `camaron arch-verify`; `get_symbol` and `search_codebase` → `repo_graph`;
-`get_why` → the ADRs; `get_overview` and `list_repos` → `list_docs`.
+`get_why` → the ADRs, `camaron why` and `code_risk`'s `decisions`; `get_overview` and `list_repos` → `list_docs`.
+
+- **Marking stays in the CLI.** Agents run `camaron insights mark`, so no MCP tool writes.
+- **Budget.** The kit's 16 tools take about 1,320 tokens today (`budget.tokens()` over `mcp.TOOLS`).
+  - Each insights tool's schema (its name, description and inputs) stays under 120 tokens. Answers do not count, so
+    S10's new fields in `code_risk` do not either. The server's total stays under 2,000.
+  - A test over `mcp.TOOLS` fails above either limit. `camaron doctor --context` keeps its own budget and only warns,
+    as today.
+  - repowise cut its standing cost in Claude Code from about 1,870 to 657 tokens (0.61). A lean schema pays on every
+    turn.
 
 ### 6.3 Hooks
 
 - **Prompt hook.** `prompt_context` adds a "Risk:" block for the files it already matched (named paths, graph nodes,
   cited sources). It lists at most five, one line each, inside the existing 6,000-character cap. It reads
-  `risk-index.json` only.
+  `risk-index.json` only. From S10 a line can end in "governed by ADR-0007" (§3.10).
+  - `_render` fills the cap in part order and cuts the first part that does not fit. The "Risk:" part goes right
+    after the header, before the page excerpts, so a long page cuts its own text first.
 - **Pre-edit stop.** When the stop fires on a hotspot or bug magnet, its message adds one line saying so.
 - **"Consulted the docs".** `DOCS_TOOLS` matches `mcp__camarones__`. The `code_*` tools must not count, or an agent
   could skip the stop by asking for risk. `retrieval_hooks` excludes them by name.
@@ -346,11 +476,11 @@ repowise tools Camarón already answers: `get_context` → `ask` and the prompt 
 
 | Layer | Modules |
 |---|---|
-| domain | `domain/insights/`: `churn`, `owners`, `components` (`codemap.split` and `is_test` move here; `codemap` re-exports them), `codeowners`, `change_risk`, `graph`, `reach`, `dead_code`, `health_score`, `contracts`, `seams`, `flows`, `events` |
+| domain | `domain/insights/`: `churn`, `owners`, `components` (`codemap.split` and `is_test` move here; `codemap` re-exports them), `codeowners`, `change_risk`, `graph`, `reach`, `dead_code`, `health_score`, `contracts`, `seams`, `flows`, `events`, `findings` (ids and states, S9), `why` (ordering and reason words, S10); `domain/corrections.py` (S11) |
 | ports | `ports/git_history.py` (new), `ports/code_indexer.py` (gains file edges), `ports/complexity.py` (new, S5) |
 | adapters | `adapters/git/log.py`, `adapters/complexity.py` (lizard), `adapters/analysis/contracts.py` (the extractors) |
-| app | `app/insights.py` (run, cache, stamps), `app/insights_pages.py` (pages, en and es), `app/insights_query.py` (the hook's and MCP's reads) |
-| interfaces | `interfaces/cli/commands/insights.py`, `interfaces/mcp/insights.py` |
+| app | `app/insights.py` (run, cache, stamps), `app/insights_pages.py` (pages, en and es), `app/insights_query.py` (the hook's and MCP's reads), `app/insights_findings.py` (states, since-last, prompts), `app/why.py`, `app/corrections.py` |
+| interfaces | `interfaces/cli/commands/insights.py` (also `why` and `corrections`), `interfaces/mcp/insights.py` |
 | data | `lib/insights/entrypoints.yaml` |
 
 - Commands and app modules reach adapters through `services`. They never import `history`, `codemap`, `quickarch`,
@@ -364,14 +494,17 @@ repowise tools Camarón already answers: `get_context` → `ask` and the prompt 
 | S1 | §3.1, the run, cache, pages, `insights` and `insights risk`, `code_risk`, setup's call | — | no | three real services: repowise's hotspots and bus factors, within the plan's tolerances; sandbox: bug magnets on petclinic-rest | ~10 |
 | S2 | §3.2, §6.3, `insights change`, `code_change_risk` | S1 | no | `repowise risk` on 5 sandbox commits: the same riskiest file in 4 of 5 | ~6 |
 | S3 | §3.3, `insights impact` and `findings --kind cycles`, `code_impact` | S1 | no | each cycle repowise finds on a real service lies inside one of ours; 5 blast-radius samples | ~7 |
-| S4 | §3.4, `dismiss`, `code_findings` | S3 | yes | two real services: the test reach, the dead class and the line coverage repowise reports | 1 + 8 |
+| S4 | §3.4, `code_findings` | S3, S9 | yes | two real services: the test reach, the dead class and the line coverage repowise reports | 1 + 8 |
 | S5 | §3.5 | S1 | yes | the two highest CCNs repowise reports, within ± 3; rank agreement on the 20 lowest-health files | 1 + 7 |
 | S6 | §3.6 | S3 | yes | the estate's dangling consumers by file and line; the data links from a service to its schema repo; 7 of the top 10 seams | 1 + 10 |
 | S7 | §3.7, `insights flows`, `code_flows` | S3, S6 | yes | petclinic's `OwnerRestController` flows against repowise's | 1 + 6 |
 | S8 | §3.8, `insights events` | S1–S7 | no | `repowise events` on two sandbox snapshots | ~4 |
+| S9 | §3.9: ids, states, `mark`, `dismiss`, `prompt`, `findings --since-last` | S3 | no | none: a fixture whose findings move lines, get renamed, come back and are snoozed | ~5 |
+| S10 | §3.10: `camaron why`, the direct ADR lookup, `code_risk`'s `decisions` and `cited_by`, the hook's line | S1 | no | none: the sandbox has no ADRs; a fixture with ADRs citing a file, a folder and a C4 element | ~6 |
+| S11 | §3.11: `camaron corrections` and its block | — | no | none: fixture transcripts with fumbles, secrets and a foreign `cwd` | ~5 |
 
-- **Order:** S1, then S2 and S3 side by side, then S4, S5 and S6, then S7, then S8. Each slice ships alone and leaves
-  main working.
+- **Order:** S1, then S2, S3 and S10 side by side, then S9, then S4, S5 and S6, then S7, then S8. S11 depends on
+  nothing and can go at any time. Each slice ships alone and leaves main working.
 - **Each slice** bumps `VERSIONS["kit"]` once. It updates the README (es), the en and es guides (`using`,
   `internals`), `help_text.py`, and the tutorial when a command is new.
 - **S1 also** updates `docs/research/tooling-candidates.md`: row A4 (repowise) and a new row rejecting `knip`, which
@@ -417,6 +550,16 @@ Every new command, key, file and MCP tool is additive.
 - **CLI and MCP:** the snapshot in `tests/snapshots/cli.json`; each MCP tool's schema and an answer on a fixture.
 - **Old projects:** a 4.96 fixture with no `insights:` key and no graph runs `insights` and writes its pages.
 - **Architecture:** `tests/test_architecture.py` passes, and the allowlist does not grow.
+- **Amendment of 2026-12-15:**
+  - Identity: two emails under one two-word name merge; a one-word name does not; `insights.aliases` merges the rest.
+    A `[bot]` author adds churn and owns nothing.
+  - Dead code: a resources file is never dead; a production file that only tests reach is listed apart.
+  - Findings: an id survives a line shift; a rename gives a new id; done then found again reads "came back"; a snooze
+    ends on the commit clock; the same commits write the same bytes.
+  - `why`: decisions in force first, history last; reason commits first; no author outside `--json`.
+  - Corrections: a fumble pair across two sessions is kept, one session is not. A secret-shaped command and a
+    transcript whose `cwd` lies outside the workspace are dropped. `--write` twice gives the same file.
+  - MCP budget: each insights schema under 120 tokens, the total under 2,000.
 
 ## 12. Approaches
 
@@ -438,11 +581,19 @@ Every new command, key, file and MCP tool is additive.
 1. The window ends at each repo's newest commit, not today (§3.1).
 2. Churn ranks by recency-weighted commits, not lines (§3.1).
 3. Components come from `codemap.split()`, with a C4 roll-up when anchors exist (§3.1).
-4. Dead-code pages list high confidence only; dismissals are shared in `cam-docs/.camarones/insights.yaml` (§3.4).
+4. Dead-code pages list high confidence only; dismissals are shared in cam-docs, as marks since the amendment (§3.4,
+   §3.9).
 5. The health formula of §3.5 is ours, and the page states it.
 6. Snapshots are weekly and shared in cam-docs (§3.8).
 7. Setup runs insights at install, except code health (§6.4).
 8. No app screen and no plan unit in this track (§6.4).
+9. Two emails merge on a shared name only when it has two words or more (§3.1).
+10. Edges from tests never make production code reachable (§3.4).
+11. A finding's id leaves line numbers out, and snoozes run on the commit clock (§3.9).
+12. The loop prompt stops after five findings (§3.9).
+13. `why` adds no MCP tool; `code_risk` carries its decisions (§3.10).
+14. Corrections write only with `--write`, read Claude Code only, and live outside the kit's block (§3.11).
+15. MCP: under 120 tokens per insights tool, under 2,000 for the server (§6.2).
 
 ## 15. Calls made after the builder check (2026-12-04)
 
@@ -458,3 +609,39 @@ A fresh reader planned from this document and raised ten points. None needed the
 8. A service is a build module, as repowise counted them (§3.3).
 9. Insights searches coverage reports wider than `health.py`, whose totals stay the same (§3.4).
 10. The review queue leaves out pages tagged `insights`; confirmed pages are never rewritten whole (§5).
+
+## 16. Amendment of 2026-12-15
+
+The user asked what else Camarón can take from repowise. The study read repowise 0.63.0's help for its 60 commands,
+the notes of its 80 releases and its reports on the user's project. Nobody read its source. The user chose these
+additions:
+
+| Change | Where | Why |
+|---|---|---|
+| Findings as a worklist: ids, states, prompts, since-last | §3.9, S9 | repowise's report and `mark` (0.62); `dismiss` alone gave no way to say "done" or "later" |
+| `camaron why <repo:path>` | §3.10, S10 | repowise's `why` (0.61); `adr_pack` finds ADRs for a change but nothing answers per file |
+| Corrections from agents' commands | §3.11, S11 | repowise's `corrections`; the kit already finds transcripts and keeps blocks in AGENTS.md |
+| Identity merges and bots | §3.1 | repowise counted one person as three (0.54) |
+| Source files only; tests keep nothing alive | §3.4 | repowise flagged config loaded by name, and tests as entry points (0.54) |
+| An MCP budget | §6.2 | repowise cut its per-turn cost by two thirds (0.61); five more tools must stay lean |
+
+- A separate spec covers repowise's `doc-drift` idea: `2026-12-15-doc-references-design.md`.
+- Still out: model features, output compression (`distill`, `expand`, read hooks), hosted services, runtime evidence,
+  AI attribution and `impacted-tests`.
+
+### 16.1 Calls made after the amendment's builder check (2026-12-15)
+
+A fresh reader planned from the amended parts and raised eight points, settled here in nine calls. None needed the user.
+
+1. `done` applies to cycles, dead code, health and dangling calls only. History findings take ack, false-positive or
+   snooze (§3.9).
+2. "Came back" needs input newer than the mark: the newest commit, or the graph's commit for graph findings (§3.9).
+3. Marks live one file per finding, so two people rarely clash; partial runs drop only what they measured (§3.9, §4).
+4. `why` finds ADRs directly through `decision_pages()` and `anchors.covers()`, and through C4 elements with
+   `decisions_about(fqn)`. That function takes an element, not a file, as the first draft said wrongly (§3.10).
+5. Statuses come from `adr_doc.status_of`; "running" was a working-state chip, not a status (§3.10).
+6. Owner shares count human lines only (§3.1).
+7. The "Risk:" part comes right after the header, so long pages cut their own text first (§6.3).
+8. The MCP caps measure schemas, not answers, and a test enforces them (§6.2). Ids appear from S9 on (§3.9).
+9. S11 needs a new transcript reader and a scan of `~/.claude/projects/`; the first draft overstated what
+   `harness/transcripts.py` reads (§3.11).
