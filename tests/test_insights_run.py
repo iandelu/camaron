@@ -270,3 +270,41 @@ def test_a_new_file_at_an_old_name_keeps_its_own_history(kit):
         commit(repo, when=f"2031-03-0{day}T10:00:00Z", files={foo: "new\n" * day}, msg="feat: new foo")
     files = measure(kit, "api")["files"]
     assert files[foo]["commits"] == 5 and files[impl]["commits"] == 0     # a pure move adds no touch
+
+
+def test_a_failed_git_show_is_a_failure_not_an_unowned_repo(kit, monkeypatch):
+    repo = kit.ws / "api"
+    history(repo)
+    commit(repo, when="2031-03-13T10:00:00Z", files={"CODEOWNERS": "* @a\n", "catalog-info.yaml": "spec:\n  owner: t\n"},
+           msg="chore: owners")
+    monkeypatch.setattr(kit.services.git_history, "show", lambda *a: None)
+    with pytest.raises(RuntimeError):
+        _measure_now(kit)
+    out = kit.services.insights.run(["api"], log=lambda _: None)["repos"]["api"]
+    assert out["skipped"] == "not measured" and not (kit.root / ".camarones/.cache/insights/api.json").exists()
+
+
+def test_a_failed_repo_does_not_rewrite_its_page_from_an_older_cache(measured, monkeypatch):
+    cache = measured.root / ".camarones/.cache/insights/api.json"
+    old = cache.read_bytes()
+    commit(measured.ws / "api", when="2031-04-01T10:00:00Z", files={A: "new\n"}, msg="feat: more")
+    measure(measured, "api")
+    page = measured.root / "docs/quality/insights/api.md"
+    newer = page.read_bytes()
+    assert newer != old
+    cache.write_bytes(old)
+    commit(measured.ws / "api", when="2031-04-02T10:00:00Z", files={A: "newer\n"}, msg="feat: even more")
+    monkeypatch.setattr(measured.services.git_history, "log", lambda *a: (_ for _ in ()).throw(RuntimeError("x")))
+    measured.services.insights.run(["api"], log=lambda _: None)
+    assert page.read_bytes() == newer
+    estate = (measured.root / "docs/quality/insights/index.md").read_text(encoding="utf-8")
+    assert "[api](api.md)" in estate
+
+
+def test_an_empty_branch_ref_is_an_error_and_a_new_repo_is_not(kit):
+    history(kit.ws / "api")
+    (kit.ws / "api/.git/refs/heads/main").write_text("", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        kit.services.git_history.head(kit.ws / "api")
+    (kit.ws / "fresh").mkdir(); git(kit.ws / "fresh", "init", "-q", "-b", "main")
+    assert kit.services.git_history.head(kit.ws / "fresh") is None

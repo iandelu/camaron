@@ -42,11 +42,18 @@ def _empty(name: str, sha: str | None, newest: int, cfg: Settings, too_little: b
             "uncovered_components": [], "uncovered_hotspots": [], "catalog_owner": None}
 
 
+def _shown(git: GitHistory, path: Path, name: str) -> str:
+    text = git.show(path, name)
+    if text is None:
+        raise RuntimeError(f"git could not read {name} at HEAD")
+    return text
+
+
 def _catalog_owner(path: Path, git: GitHistory, tracked: set[str]) -> str | None:
     for name in _CATALOG:
         if name not in tracked:
             continue
-        text = git.show(path, name)
+        text = _shown(git, path, name)
         try:
             docs = [d for d in yamlio.safe_load_all(text or "") if isinstance(d, dict)]
         except yaml.YAMLError:
@@ -63,7 +70,7 @@ def _catalog_owner(path: Path, git: GitHistory, tracked: set[str]) -> str | None
 def _rules(path: Path, git: GitHistory, tracked: set[str]) -> list[codeowners.Rule]:
     for location in codeowners.LOCATIONS:
         if location in tracked:
-            return codeowners.parse(git.show(path, location) or "")
+            return codeowners.parse(_shown(git, path, location))
     return []
 
 
@@ -219,4 +226,6 @@ def run(repos: list[str] | None = None, log: Log = print, pages: bool = True) ->
         r = results[n]
         log(f"⚠ {n}: not measured: {r['reason']}" if "reason" in r
             else f"{n}: not cloned" if "skipped" in r else _summary(n, r))
-    return {"repos": results, "pages": insights_pages.write(_estate(results, known), log) if pages else []}
+    failed = {n for n, r in results.items() if "reason" in r}
+    written = insights_pages.write(_estate(results, known), log, hold=failed) if pages else []
+    return {"repos": results, "pages": written}

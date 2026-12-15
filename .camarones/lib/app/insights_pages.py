@@ -295,12 +295,12 @@ def _put(f: Path, text: str) -> bool:
     return True
 
 
-def write(results: dict[str, dict], log: Log = print) -> list[Path]:
+def write(results: dict[str, dict], log: Log = print, hold: frozenset[str] | set[str] = frozenset()) -> list[Path]:
     ws = services.current().workspace.workspace()
     langs = [l for l in ws["project"].get("translations") or [] if l in TEXT and l != "en"]
     pages = [(ESTATE, lambda lang: _estate(results, lang))]
     pages += [(page_of(n), lambda lang, r=r: _repo(r, lang))
-              for n, r in results.items() if "skipped" not in r]
+              for n, r in results.items() if "skipped" not in r and n not in hold]
     written: list[Path] = []
     for logical, render in pages:
         f = DOCS / logical

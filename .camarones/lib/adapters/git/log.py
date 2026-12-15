@@ -32,6 +32,9 @@ def head(repo: Path) -> tuple[str, int] | None:
     if r.returncode != 0:
         _ok(_git(repo, "rev-parse", "--git-dir"))
         if _git(repo, "rev-parse", "--verify", "--quiet", "HEAD").returncode != 0:
+            warned = _git(repo, "for-each-ref", "--count=1")
+            if (warned.stderr or "").strip():
+                raise _failure(warned)
             return None
         raise _failure(r)
     sha, at = r.stdout.strip().split("\x1f")
