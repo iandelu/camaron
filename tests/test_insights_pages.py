@@ -131,3 +131,50 @@ def test_a_repo_without_code_and_one_with_little_history_pass_the_structure_chec
     rows = [r for r in kit.services.doc_status.collect() if r["path"].startswith("quality/insights/")]
     assert {r["path"] for r in rows} >= {"quality/insights/charts.md", "quality/insights/api.md"}
     assert quality.check_structure(rows, strict=True) == ([], [])
+
+
+def _more(kit):
+    commit(kit.ws / "api", when="2031-04-01T10:00:00Z", files={"src/main/java/a/A.java": "new\n"}, msg="feat: more")
+
+
+def test_an_english_page_the_kit_did_not_write_is_kept(measured):
+    page = measured.root / "docs/quality/insights/api.md"
+    page.write_text("# My notes on api\n", encoding="utf-8", newline="\n")
+    _more(measured)
+    lines = []
+    measured.services.insights.run(log=lines.append)
+    assert page.read_text(encoding="utf-8") == "# My notes on api\n"
+    assert "· quality/insights/api.md was not written by the kit: not rewritten; delete it to let insights write it" in lines
+
+
+def test_a_translation_the_kit_did_not_write_is_kept(measured):
+    twin = measured.root / "docs/i18n/es/quality/insights/api.md"
+    twin.write_text("---\ntitle: Notas\n---\n# Notas\n", encoding="utf-8", newline="\n")
+    _more(measured)
+    lines = []
+    measured.services.insights.run(log=lines.append)
+    assert twin.read_text(encoding="utf-8") == "---\ntitle: Notas\n---\n# Notas\n"
+    assert any("i18n/es/quality/insights/api.md was not written by the kit" in l for l in lines)
+    assert "2031-04-01" in (measured.root / "docs/quality/insights/api.md").read_text(encoding="utf-8")
+
+
+def test_a_repo_called_index_never_overwrites_the_estate_page(kit):
+    from fixtures.builder import make_repo
+    make_repo(kit.ws / "index", {"src/main/java/i/I.java": "x\n"})
+    add_repo(kit, "index")
+    kit.services.insights.run(log=lambda _: None)
+    docs = kit.root / "docs/quality/insights"
+    estate = (docs / "index.md").read_text(encoding="utf-8")
+    assert estate.startswith("---") and "# Insights\n" in estate and "Insights: index" not in estate
+    assert "# Insights: index" in (docs / "index-repo.md").read_text(encoding="utf-8")
+    assert "[index](index-repo.md)" in estate
+    assert (kit.root / "docs/i18n/es/quality/insights/index-repo.md").is_file()
+
+
+def test_an_empty_translations_key_writes_the_english_pages(kit):
+    ws = kit.services.workspace.workspace()
+    ws["project"]["translations"] = None
+    kit.services.workspace.save_workspace(ws)
+    kit.services.insights.run(log=lambda _: None)
+    assert (kit.root / "docs/quality/insights/index.md").is_file()
+    assert not (kit.root / "docs/i18n/es/quality/insights/index.md").exists()

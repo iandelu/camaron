@@ -2,6 +2,7 @@
 They name no person and carry no timestamp, so the same commits write the same bytes."""
 from __future__ import annotations
 
+import posixpath
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -151,7 +152,8 @@ def _single(r: dict) -> tuple[int, int]:
 
 
 def page_of(repo: str) -> str:
-    return f"quality/insights/{repo}.md"
+    stem = f"{repo}-repo" if repo.casefold() == "index" else repo
+    return f"quality/insights/{stem}.md"
 
 
 def _table(head: tuple[str, ...], rows: list[list[str]]) -> list[str]:
@@ -174,7 +176,7 @@ def _body_estate(results: dict[str, dict], t: dict) -> str:
             rows.append([name, reason, "—", "—", "—", "—"])
             continue
         single, total = _single(r)
-        rows.append([f"[{name}]({name}.md)", f"`{r['head'][:8]}`" if r["head"] else "—", str(r["commits"]),
+        rows.append([f"[{name}]({posixpath.relpath(page_of(name), posixpath.dirname(ESTATE))})", f"`{r['head'][:8]}`" if r["head"] else "—", str(r["commits"]),
                      str(len(r["hotspots"])), str(len(r["magnets"])), t["of"].format(a=single, b=total)])
     if measured:
         singles = [_single(r) for r in measured.values()]
@@ -269,7 +271,7 @@ def repo(result: dict, lang: str) -> str:
 
 
 def _kept(f: Path, shown: str, log: Log) -> bool:
-    """A page a person owns or confirmed is theirs: insights stops touching it (as removed._ours does)."""
+    """A page a person owns, confirmed or wrote is theirs: insights stops touching it (as removed._ours does)."""
     if not f.is_file():
         return False
     fm, _ = frontmatter.split_fm(f.read_text(encoding="utf-8"))
@@ -277,6 +279,8 @@ def _kept(f: Path, shown: str, log: Log) -> bool:
         log(f"· {shown} is marked x-owner: human: not rewritten; remove x-owner: human to let insights refresh it")
     elif fm.get("x-confirmed"):
         log(f"· {shown} holds x-confirmed: not rewritten; remove x-confirmed to let insights refresh it")
+    elif fm.get("x-generated") is not True:
+        log(f"· {shown} was not written by the kit: not rewritten; delete it to let insights write it")
     else:
         return False
     return True
@@ -293,7 +297,7 @@ def _put(f: Path, text: str) -> bool:
 
 def write(results: dict[str, dict], log: Log = print) -> list[Path]:
     ws = services.current().workspace.workspace()
-    langs = [l for l in ws["project"].get("translations", []) if l in TEXT and l != "en"]
+    langs = [l for l in ws["project"].get("translations") or [] if l in TEXT and l != "en"]
     pages = [(ESTATE, lambda lang: _estate(results, lang))]
     pages += [(page_of(n), lambda lang, r=r: _repo(r, lang))
               for n, r in results.items() if "skipped" not in r]
