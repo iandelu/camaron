@@ -1769,10 +1769,7 @@
     "args": [
      {
       "action": "_StoreAction",
-      "choices": [
-       "run",
-       "risk"
-      ],
+      "choices": null,
       "const": null,
       "default": "run",
       "dest": "action",

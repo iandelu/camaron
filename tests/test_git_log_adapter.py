@@ -1,3 +1,5 @@
+import pytest
+
 from fixtures.builder import git
 from fixtures.insights import commit, epoch, rename
 from lib.adapters.git import log as gl
@@ -36,4 +38,7 @@ def test_merges_are_left_out_and_since_cuts_by_author_time(tmp_path, isolated_en
 
 def test_an_empty_repo_has_no_head_and_no_log(tmp_path, isolated_env):
     r = repo(tmp_path)
-    assert gl.head(r) is None and gl.log(r, since=0) == [] and gl.tracked(r) == []
+    assert gl.head(r) is None
+    for read in (lambda: gl.log(r, since=0), lambda: gl.tracked(r)):
+        with pytest.raises(RuntimeError):
+            read()
