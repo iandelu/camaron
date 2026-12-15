@@ -1764,6 +1764,64 @@
     "exclusive_groups": [],
     "subparsers": null
    },
+   "insights": {
+    "aliases": [],
+    "args": [
+     {
+      "action": "_StoreAction",
+      "choices": [
+       "run",
+       "risk"
+      ],
+      "const": null,
+      "default": "run",
+      "dest": "action",
+      "nargs": "?",
+      "options": [],
+      "required": null,
+      "type": null
+     },
+     {
+      "action": "_StoreAction",
+      "choices": null,
+      "const": null,
+      "default": null,
+      "dest": "args",
+      "nargs": "*",
+      "options": [],
+      "required": null,
+      "type": null
+     },
+     {
+      "action": "_AppendAction",
+      "choices": null,
+      "const": null,
+      "default": null,
+      "dest": "repo",
+      "nargs": null,
+      "options": [
+       "--repo"
+      ],
+      "required": false,
+      "type": null
+     },
+     {
+      "action": "_StoreTrueAction",
+      "choices": null,
+      "const": true,
+      "default": false,
+      "dest": "json",
+      "nargs": 0,
+      "options": [
+       "--json"
+      ],
+      "required": false,
+      "type": null
+     }
+    ],
+    "exclusive_groups": [],
+    "subparsers": null
+   },
    "install": {
     "aliases": [],
     "args": [

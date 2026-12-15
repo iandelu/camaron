@@ -74,3 +74,33 @@ def test_names_reach_the_cache_only_as_owner_name(kit):
 def test_a_project_with_no_insights_key_and_no_graph_runs(kit):
     assert "insights" not in kit.services.workspace.workspace()
     assert "files" in kit.services.insights.run(**QUIET)["repos"]["web"]
+
+
+def _bytes(kit):
+    return {p: p.read_bytes() for p in sorted((kit.root / "docs").rglob("quality/insights/*.md"))}
+
+
+def test_a_run_on_one_repo_leaves_every_page_as_it_was(measured):
+    before = _bytes(measured)
+    out = measured.services.insights.run(["api"], **QUIET)
+    assert list(out["repos"]) == ["api"]
+    assert _bytes(measured) == before
+
+
+def test_a_repo_with_no_cache_keeps_its_estate_row_and_its_page(measured):
+    (measured.root / ".camarones/.cache/insights/web.json").unlink()
+    web = next(p for p in _bytes(measured) if p.name == "web.md" and "i18n" not in p.parts)
+    before = web.read_bytes()
+    measured.services.insights.run(["api"], **QUIET)
+    estate = next(p for p in _bytes(measured) if p.name == "index.md" and "i18n" not in p.parts)
+    assert "| web | not measured |" in estate.read_text(encoding="utf-8")
+    assert web.read_bytes() == before
+
+
+def test_a_stale_format_in_the_cache_is_not_shown_for_a_repo_not_asked_for(measured):
+    cache = measured.root / ".camarones/.cache/insights/web.json"
+    data = json.loads(cache.read_text(encoding="utf-8"))
+    cache.write_text(json.dumps({**data, "format": 0}), encoding="utf-8")
+    measured.services.insights.run(["api"], **QUIET)
+    estate = next(p for p in _bytes(measured) if p.name == "index.md" and "i18n" not in p.parts)
+    assert "| web | not measured |" in estate.read_text(encoding="utf-8")

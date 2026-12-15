@@ -12,7 +12,7 @@ every command either way.
 | `confirm` | — |  |  |  |
 | `feedback` | — |  |  |  |
 
-## Desktop app (49)
+## Desktop app (50)
 
 | Command | Zone | AI | Destructive | --json |
 |---|---|---|---|---|
@@ -38,6 +38,7 @@ every command either way.
 | `history` | analyze |  |  |  |
 | `hooks` | team |  |  | yes |
 | `init` | projects |  |  |  |
+| `insights` | analyze |  |  | yes |
 | `join` | projects |  |  |  |
 | `llms` | analyze |  |  |  |
 | `mark-documented` | analyze |  |  |  |

@@ -30,7 +30,7 @@ TEXT = {
         "estate_cols": ("Repo", "Indexed commit", "Commits in the window", "Hotspots", "Bug magnets",
                         "Components on one person"),
         "of": "{a} of {b}",
-        "skipped": {"not cloned": "not cloned"},
+        "skipped": {"not cloned": "not cloned", "not measured": "not measured"},
         "tldr": "Hotspots: {hotspots}. Bug magnets: {magnets}. Components that rest on one person: {single} of {total}.",
         "tldr_nocomp": "Hotspots: {hotspots}. Bug magnets: {magnets}.",
         "tldr_little": "Too little history to rank files: {commits} in the last {months}. The ranking needs "
@@ -84,7 +84,7 @@ TEXT = {
         "estate_cols": ("Repo", "Commit indexado", "Commits en la ventana", "Hotspots", "Imanes de bugs",
                         "Componentes en una sola persona"),
         "of": "{a} de {b}",
-        "skipped": {"not cloned": "sin clonar"},
+        "skipped": {"not cloned": "sin clonar", "not measured": "sin medir"},
         "tldr": "Hotspots: {hotspots}. Imanes de bugs: {magnets}. Componentes que dependen de una sola persona: "
                 "{single} de {total}.",
         "tldr_nocomp": "Hotspots: {hotspots}. Imanes de bugs: {magnets}.",

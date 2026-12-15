@@ -1,0 +1,97 @@
+import json
+import os
+import subprocess
+import sys
+
+from conftest import KIT_DIR
+
+from lib.app import insights_query
+
+KNOWN = {"api": {"src/A.java": {}, "src/a.java": {}, "src/B.java": {}}, "API": {"x": {}}, "web": {"w/Main.js": {}}}
+
+
+def cli(kit, *args):
+    env = {**os.environ, "CAMARONES_ROOT": str(kit.root)}
+    return subprocess.run([sys.executable, str(KIT_DIR / "camarones.py"), "insights", *args], env=env,
+                          capture_output=True, text=True, encoding="utf-8")
+
+
+def test_insights_runs_and_prints_one_line_per_repo(measured):
+    r = cli(measured)
+    assert r.returncode == 0, r.stderr
+    assert "api: 1 hotspot" in r.stdout and "web: too little history" in r.stdout
+
+
+def test_a_run_prints_its_line_on_a_cache_hit_too(measured):
+    r = cli(measured, "--repo", "api")
+    assert r.returncode == 0 and "api: 1 hotspot" in r.stdout and "web:" not in r.stdout
+
+
+def test_risk_matches_exactly_then_ignoring_case(measured):
+    f = json.loads(cli(measured, "risk", "API:src/main/java/a/a.java", "--json").stdout)["files"][0]
+    assert (f["repo"], f["path"], f["owner_name"], f["hotspot"]) == ("api", "src/main/java/a/A.java", "Ana Ruiz", True)
+
+
+def test_a_missing_file_is_listed_apart(measured):
+    out = json.loads(cli(measured, "risk", "api:nope.java", "--json").stdout)
+    assert out["missing"] == ["api:nope.java"] and out["files"] == []
+
+
+def test_risk_before_any_run_says_unmeasured(kit):
+    assert json.loads(cli(kit, "risk", "--repo", "web", "--json").stdout)["unmeasured"] == ["web"]
+
+
+def test_a_target_in_an_unmeasured_repo_is_unmeasured_once_and_not_missing(kit):
+    out = json.loads(cli(kit, "risk", "web:a.js", "web:b.js", "--json").stdout)
+    assert out["unmeasured"] == ["web"] and out["missing"] == []
+
+
+def test_risk_without_json_says_what_it_could_not_answer(measured):
+    r = cli(measured, "risk", "api:nope.java", "api:src/main/java/a/A.java")
+    assert "api:src/main/java/a/A.java  hotspot" in r.stdout and "bus factor 1" in r.stdout
+    assert "not found: api:nope.java" in r.stdout
+
+
+def test_risk_without_json_points_to_the_run_for_an_unmeasured_repo(kit):
+    r = cli(kit, "risk", "--repo", "web")
+    assert "web: not measured, run `camaron insights`" in r.stdout
+
+
+def test_risk_over_several_repos_joins_the_lists(measured):
+    out = json.loads(cli(measured, "risk", "--repo", "api", "--repo", "web", "--json").stdout)
+    assert [f["repo"] for f in out["files"]] == ["api"] and out["unmeasured"] == []
+
+
+def test_an_unknown_repo_is_refused_for_both_actions(measured):
+    for args in (("--repo", "../api"), ("risk", "--repo", "../api"), ("risk", "--repo", "nope", "--json")):
+        r = cli(measured, *args)
+        assert r.returncode == 2 and "unknown repo" in r.stderr and "repos: api" in r.stderr, args
+
+
+def test_a_target_of_an_unknown_repo_is_missing_and_reaches_no_path(measured):
+    out = measured.services.insights_query.risk(["../api:x.java", "nope:x.java"])
+    assert out["missing"] == ["../api:x.java", "nope:x.java"] and out["unmeasured"] == []
+
+
+def test_resolve_reads_a_backslash_as_a_slash():
+    assert insights_query.resolve("web:w\\Main.js", KNOWN) == ("web", "w/Main.js")
+
+
+def test_resolve_prefers_the_exact_match():
+    assert insights_query.resolve("api:src/a.java", KNOWN) == ("api", "src/a.java")
+    assert insights_query.resolve("API:x", KNOWN) == ("API", "x")
+
+
+def test_resolve_ignores_case_only_when_one_file_fits():
+    assert insights_query.resolve("WEB:W/main.JS", KNOWN) == ("web", "w/Main.js")
+    assert insights_query.resolve("api:SRC/b.java", KNOWN) == ("api", "src/B.java")
+    assert insights_query.resolve("api:SRC/A.JAVA", KNOWN) is None
+
+
+def test_resolve_gives_none_for_two_repos_that_differ_by_case_only():
+    assert insights_query.resolve("Api:x", KNOWN) is None
+
+
+def test_resolve_gives_none_without_a_repo_or_a_file():
+    assert insights_query.resolve("nocolon", KNOWN) is None
+    assert insights_query.resolve("web:nope", KNOWN) is None

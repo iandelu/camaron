@@ -66,6 +66,7 @@ class Services:
     translations: ModuleType
     search: ModuleType
     insights: ModuleType
+    insights_query: ModuleType
     guard: ModuleType
     guard_gate: ModuleType
 

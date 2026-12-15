@@ -171,10 +171,25 @@ def _summary(name: str, r: dict) -> str:
     return f"{name}: {_plural(len(r['hotspots']), 'hotspot')}, {_plural(len(r['magnets']), 'bug magnet')}, {tail}"
 
 
+def _estate(asked: dict[str, dict], known: list[str]) -> dict[str, dict]:
+    out = {}
+    for n in known:
+        if n in asked:
+            out[n] = asked[n]
+            continue
+        cached = load(n)
+        if cached and cached.get("format") == FORMAT:
+            out[n] = cached
+        else:
+            out[n] = {"skipped": "not measured" if (repo_dir(n) / ".git").exists() else "not cloned"}
+    return out
+
+
 def run(repos: list[str] | None = None, log: Log = print) -> dict:
     svc = services.current()
     cfg = settings()
-    names = list(repos) if repos is not None else svc.workspace.repo_names()
+    known = svc.workspace.repo_names()
+    names = [n for n in known if repos is None or n in repos]
     cloned = [n for n in names if (repo_dir(n) / ".git").exists()]
     results: dict[str, dict] = {n: {"skipped": "not cloned"} for n in names}
     if cloned:
@@ -183,4 +198,4 @@ def run(repos: list[str] | None = None, log: Log = print) -> dict:
                 results[n] = r
     for n in names:
         log(f"{n}: not cloned" if "skipped" in results[n] else _summary(n, results[n]))
-    return {"repos": results, "pages": insights_pages.write(results, log)}
+    return {"repos": results, "pages": insights_pages.write(_estate(results, known), log)}
