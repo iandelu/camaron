@@ -3,7 +3,7 @@ import json
 import pytest
 
 from fixtures.builder import git
-from fixtures.insights import add_repo, commit, history
+from fixtures.insights import add_repo, commit, history, rename
 
 QUIET = {"log": lambda _: None}
 A = "src/main/java/a/A.java"
@@ -258,3 +258,15 @@ def test_declared_and_uncovered_reach_the_page(kit):
     assert res["files"][A]["declared"] == ["@team-a"] and res["files"]["src/main/java/b/B.java"]["declared"] == []
     assert "b" in res["uncovered_components"] and "a" not in res["uncovered_components"]
     assert "- `b`" in _page(kit).split("### Components no rule covers")[1].split("###")[0]
+
+
+def test_a_new_file_at_an_old_name_keeps_its_own_history(kit):
+    repo = kit.ws / "api"
+    foo, impl = "src/main/java/a/Foo.java", "src/main/java/a/FooImpl.java"
+    for day in (1, 2, 3):
+        commit(repo, when=f"2031-03-0{day}T10:00:00Z", files={foo: "old\n" * day}, msg="feat: foo")
+    rename(repo, foo, impl, when="2031-03-04T10:00:00Z")
+    for day in (5, 6):
+        commit(repo, when=f"2031-03-0{day}T10:00:00Z", files={foo: "new\n" * day}, msg="feat: new foo")
+    files = measure(kit, "api")["files"]
+    assert files[foo]["commits"] == 5 and files[impl]["commits"] == 0     # a pure move adds no touch

@@ -50,3 +50,11 @@ def test_settings_defaults_and_unknown_keys():
     s = Settings.from_raw({"months": 3, "aliases": [["a@x.io", "b@y.io"]], "health": "off", "nope": 1})
     assert (s.months, s.ownership_months, s.aliases, s.bots) == (3, 24, (("a@x.io", "b@y.io"),), ())
     assert Settings.from_raw(None) == Settings()
+
+
+def test_a_plain_string_is_one_item_and_blank_or_null_items_are_dropped():
+    s = Settings.from_raw({"fix_words": "lob", "bots": ["", None, "  ", "ci-bot"], "exclude": "gen/*"})
+    assert (s.fix_words, s.bots, s.exclude) == (("lob",), ("ci-bot",), ("gen/*",))
+    assert Settings.from_raw({"fix_words": [""]}).fix_words == ()
+    assert Settings.from_raw({"aliases": [["a@x.io", "", "b@y.io"], "c@z.io"]}).aliases == (("a@x.io", "b@y.io"),
+                                                                                       ("c@z.io",))

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Container, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -31,11 +31,12 @@ def window_start(newest: int, months: int) -> int:
     return newest - months * MONTH
 
 
-def follow_renames(commits: Sequence[Commit]) -> Callable[[str], str]:
+def follow_renames(commits: Sequence[Commit], live: Container[str] = ()) -> Callable[[str], str]:
+    """`live` holds the paths that exist at HEAD: such a path is never an alias, whatever was once renamed from it."""
     alias: dict[str, str] = {}
     for commit in commits:
         for f in commit.files:
-            if f.old_path:
+            if f.old_path and f.old_path not in live:
                 alias[f.old_path] = alias.get(f.path, f.path)
     return lambda p: alias.get(p, p)
 
@@ -53,9 +54,9 @@ def in_window(commits: Sequence[Commit], newest: int, months: int) -> int:
 
 
 def file_stats(commits: Sequence[Commit], newest: int, months: int, keep: Callable[[str], bool],
-               extra_fix_words: Sequence[str] = ()) -> dict[str, FileStats]:
+               extra_fix_words: Sequence[str] = (), live: Container[str] = ()) -> dict[str, FileStats]:
     start = window_start(newest, months)
-    newest_name = follow_renames(commits)
+    newest_name = follow_renames(commits, live)
     acc: dict[str, dict] = {}
     for commit in commits:
         if commit.time < start:

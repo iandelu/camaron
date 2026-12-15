@@ -77,14 +77,15 @@ def measure(name: str, path: Path, cfg: Settings, git: GitHistory) -> dict:
     tracked = set(git.tracked(path))
     code = sorted(p for p in tracked if comp.is_code(p) and not any(fnmatch.fnmatchcase(p, g) for g in cfg.exclude))
     keep = set(code).__contains__
-    stats = churn.file_stats(commits, newest, cfg.months, keep, cfg.fix_words)
+    stats = churn.file_stats(commits, newest, cfg.months, keep, cfg.fix_words, tracked)
     count = churn.in_window(commits, newest, cfg.months)
     too_little = count < TOO_LITTLE
     hot = [] if too_little else churn.hotspots(stats, len(code))
     magnets = [] if too_little else churn.bug_magnets(stats)
 
     ident = owners.identities(((c.email, c.name) for c in commits), cfg.aliases)
-    held = owners.file_owners(commits, newest, cfg.ownership_months, ident, cfg.bots, churn.follow_renames(commits))
+    held = owners.file_owners(commits, newest, cfg.ownership_months, ident, cfg.bots,
+                              churn.follow_renames(commits, tracked))
     held = {p: v for p, v in held.items() if keep(p)}
     names: dict[str, str] = {}
     for c in sorted(commits, key=lambda c: c.time):

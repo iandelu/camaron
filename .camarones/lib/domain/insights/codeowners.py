@@ -1,4 +1,6 @@
-"""CODEOWNERS rules as GitHub and GitLab read them: text in, rules out, the last match wins."""
+"""CODEOWNERS rules as GitHub and GitLab read them: text in, rules out, the last match wins. A GitLab section line
+(`[Name] @owners`, `[Name][2] @owners`, `^[Name] @owners`) gives its owners to the rules after it that list none, until
+the next section line; a section line with no owners clears them."""
 from __future__ import annotations
 
 import re
@@ -15,19 +17,30 @@ class Rule:
     owners: tuple[str, ...]
 
 
+_SECTION = re.compile(r"\^?\[[^\]]*\](?:\[\d+\])?(.*)\Z")
+
+
+def _owners(tokens: list[str]) -> tuple[str, ...]:
+    owners = []
+    for token in tokens:
+        if token.startswith("#"):
+            break
+        owners.append(token)
+    return tuple(owners)
+
+
 def parse(text: str) -> list[Rule]:
     rules = []
+    default: tuple[str, ...] = ()
     for raw in text.splitlines():
         line = raw.strip()
-        if not line or line.startswith(("#", "[", "^[")):
+        if not line or line.startswith("#"):
+            continue
+        if section := _SECTION.match(line):
+            default = _owners(section.group(1).split())
             continue
         pattern, rest = _split_pattern(line)
-        owners = []
-        for token in rest:
-            if token.startswith("#"):
-                break
-            owners.append(token)
-        rules.append(Rule(pattern, tuple(owners)))
+        rules.append(Rule(pattern, _owners(rest) or default))
     return rules
 
 
@@ -38,7 +51,7 @@ def _split_pattern(line: str) -> tuple[str, list[str]]:
     return line[:i], line[i:].split()
 
 
-@lru_cache(maxsize=1024)
+@lru_cache(maxsize=None)
 def _regex(pattern: str) -> re.Pattern[str]:
     folder = pattern.endswith("/")
     body = pattern.rstrip("/")

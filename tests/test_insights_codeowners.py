@@ -15,7 +15,7 @@ def test_patterns_follow_gitignore():
     assert not co.matches("/Makefile", "sub/Makefile")
 
 
-def test_gitlab_section_lines_are_skipped():
+def test_a_section_line_is_not_a_rule():
     rules = co.parse("[Backend] @be\n/api/ @api\n^[Docs][2]\n*.md @writers\n")
     assert co.owners_of("api/A.java", rules) == ("@api",) and co.owners_of("x.md", rules) == ("@writers",)
 
@@ -39,3 +39,33 @@ def test_a_backslash_makes_the_next_character_literal():
     rules = co.parse("docs/a\\ b/ @x\n\\#notes.md @y\n")
     assert co.owners_of("docs/a b/f.md", rules) == ("@x",)
     assert co.owners_of("#notes.md", rules) == ("@y",)
+
+
+def test_a_section_gives_its_owners_to_the_rules_that_list_none():
+    rules = co.parse("[Backend] @be\n/api/\n/db/ @dba\n[Docs][2] @writers\n*.md\n")
+    assert co.owners_of("api/A.java", rules) == ("@be",)
+    assert co.owners_of("db/V1.sql", rules) == ("@dba",)
+    assert co.owners_of("README.md", rules) == ("@writers",)
+
+
+def test_an_optional_section_and_an_approval_count_set_defaults_too():
+    rules = co.parse("^[Optional] @opt\n/a/\n[Core][2] @core\n/b/\n")
+    assert (co.owners_of("a/x", rules), co.owners_of("b/x", rules)) == (("@opt",), ("@core",))
+
+
+def test_a_section_line_with_no_owners_clears_the_default():
+    rules = co.parse("[Backend] @be\n/api/\n[Misc]\n/tools/\n")
+    assert co.owners_of("api/A.java", rules) == ("@be",) and co.owners_of("tools/t.sh", rules) == ()
+
+
+def test_a_comment_after_a_section_owner_is_not_an_owner():
+    rules = co.parse("[Backend] @be # the team\n/api/\n")
+    assert co.owners_of("api/A.java", rules) == ("@be",)
+
+
+def test_more_rules_than_the_cache_used_to_hold_compile_once():
+    rules = co.parse("\n".join(f"/svc{i}/ @team{i}" for i in range(1100)))
+    co._regex.cache_clear()
+    for i in range(50):
+        co.owners_of(f"svc{i}/src/F{i}.java", rules)
+    assert co._regex.cache_info().misses <= 1100

@@ -35,7 +35,8 @@ class Commit:
 
 
 def _strings(value) -> tuple[str, ...]:
-    return tuple(str(v) for v in value) if isinstance(value, (list, tuple)) else ()
+    items = [value] if isinstance(value, str) else value if isinstance(value, (list, tuple)) else ()
+    return tuple(s for v in items if v is not None and (s := str(v).strip()))
 
 
 @dataclass(frozen=True)

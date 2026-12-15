@@ -61,3 +61,11 @@ def test_bug_magnets_need_three_fixes_and_rank_by_fix_churn():
                      c(3, "A.java", subject="fix: c"), c(4, "B.java", subject="fix: d")], NOW, 6, ALL)
     assert bug_magnets(st) == ["A.java"]
     assert in_window([c(1, "A.java"), c(400, "A.java")], NOW, 6) == 1
+
+
+def test_a_path_that_exists_at_head_is_never_an_alias():
+    commits = [c(1, "Foo.java"), c(10, renames=[("Foo.java", "FooImpl.java")]), c(20, "Foo.java")]
+    live = {"Foo.java", "FooImpl.java"}
+    assert follow_renames(commits, live)("Foo.java") == "Foo.java"
+    assert file_stats(commits, NOW, 6, ALL, live=live)["Foo.java"].commits == 2
+    assert follow_renames(commits)("Foo.java") == "FooImpl.java"
