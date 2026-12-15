@@ -266,6 +266,7 @@ def setup_steps(comps: list[str] | None = None) -> int:
     n = sum(1 for t in components.KIT_TOOLS if t in comps) + 1          # tools + repos synced
     n += len(services.current().workspace.repo_names())      # repos wired
     n += 1                                                   # umbrella
+    n += 1                                                   # insights
     n += 1 if "graphify" in comps else 0
     n += 1 if "agents" in comps and CAM_LAYOUT else 0
     n += 1 if "likec4" in comps and (services.current().diagrams.arch_dir() / "likec4.config.json").exists() else 0
@@ -299,4 +300,15 @@ def setup(ci: bool = False, log: Log = print, comps: list[str] | None = None) ->
     if "likec4" in comps and (services.current().diagrams.arch_dir() / "likec4.config.json").exists():
         ok, _ = services.current().diagrams.arch_validate()
         log("✔ C4 model valid" if ok else "⚠ C4 model has errors: run arch-validate")
+    measure_insights(log)
     return True
+
+
+def measure_insights(log: Log) -> None:
+    try:
+        res = services.current().insights.run(log=log)
+    except Exception as e:                                   # a failed measure must never undo an install
+        log(f"⚠ insights skipped: {e}")
+        return
+    n = sum(1 for r in res["repos"].values() if "skipped" not in r)
+    log(f"✔ insights: {n} {'repo' if n == 1 else 'repos'} measured, pages in docs/quality/insights/")
