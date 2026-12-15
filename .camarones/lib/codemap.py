@@ -2,39 +2,19 @@
 with the dependencies between them, and per file its main class and the files it uses or is used by. No AI, cached."""
 from __future__ import annotations
 
-import json, re
+import json
 from collections import Counter, defaultdict
 from pathlib import PurePosixPath
 
 from .common import CACHE, GRAPHS
 from .adapters.stores import workspace
+from .domain.insights.components import CODE_EXT, SOURCE_ROOTS, TEST_PART, TEST_NAME, is_test, split
 
 CACHE_DIR = CACHE / "codemap"
 FORMAT = 3
 MIN_GROUPS, MAX_GROUPS, NEIGHBOURS, CORE = 6, 24, 12, 10
 OTHER = "(other)"
-CODE_EXT = {".java", ".kt", ".kts", ".scala", ".groovy", ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".cs",
-            ".rb", ".php", ".rs", ".swift", ".dart", ".vue", ".svelte"}
 DEP_RELATIONS = {"calls", "imports", "imports_from", "references", "inherits", "implements", "indirect_call"}
-SOURCE_ROOTS = {"main", "java", "kotlin", "scala", "groovy", "python", "typescript", "javascript", "app", "lib"}
-TEST_PART = {"test", "tests", "__tests__", "spec", "specs", "testfixtures", "it"}
-TEST_NAME = re.compile(r"(Test|Tests|IT|Spec)\.\w+$|[._-](test|spec)\.\w+$|^test_", re.I)
-
-
-def is_test(path: PurePosixPath) -> bool:
-    return any(p.lower() in TEST_PART for p in path.parts[:-1]) or bool(TEST_NAME.search(path.name))
-
-
-def split(path: PurePosixPath) -> tuple[str, list[str]]:
-    """(module, package parts): `svc-core/src/main/java/a/b/X.java` → ("svc-core", ["a", "b"])."""
-    parts = list(path.parts[:-1])
-    if "src" in parts:
-        i = parts.index("src")
-        module, rest = "/".join(parts[:i]), parts[i + 1:]
-        while rest and rest[0] in SOURCE_ROOTS:
-            rest = rest[1:]
-        return module, rest
-    return "", parts
 
 
 def graph_file(repo: str):
