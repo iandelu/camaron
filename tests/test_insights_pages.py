@@ -62,12 +62,12 @@ def test_the_es_twin_is_current(measured):
 def test_the_es_page_is_written_in_spanish(measured):
     text = (measured.root / "docs/i18n/es/quality/insights/api.md").read_text(encoding="utf-8")
     assert "imán" in text or "Imanes" in text or "Ninguno" in text
-    assert "Hotspots" in text and "How this is measured" not in text
+    assert "Puntos calientes" in text and "Hotspot" not in text and "How this is measured" not in text
 
 
 def test_the_hotspots_table_has_no_test_column(measured):
     for rel, head in (("docs/quality/insights/api.md", "| File | Commits | Lines changed |"),
-                      ("docs/i18n/es/quality/insights/api.md", "| Archivo | Commits | Líneas cambiadas |")):
+                      ("docs/i18n/es/quality/insights/api.md", "| Fichero | Commits | Líneas cambiadas |")):
         lines = (measured.root / rel).read_text(encoding="utf-8").splitlines()
         assert head in lines, rel
 
@@ -77,8 +77,8 @@ def test_the_hotspot_sentence_writes_5_percent_with_a_space(measured):
     es = (measured.root / "docs/i18n/es/quality/insights/api.md").read_text(encoding="utf-8")
     assert ("Hotspot: a production file in the top 5 % by churn, with at least 3 commits and 1 in the last 90 days. "
             "Tests are never hotspots.") in en
-    assert ("Hotspot: un archivo de producción en el 5 % superior por churn, con al menos 3 commits y 1 en los "
-            "últimos 90 días. Los tests nunca son hotspots.") in es
+    assert ("Punto caliente: un fichero de producción en el 5 % superior por churn, con al menos 3 commits y 1 en los "
+            "últimos 90 días. Los tests nunca son puntos calientes.") in es
 
 
 def test_the_pages_pass_the_structure_check(measured):

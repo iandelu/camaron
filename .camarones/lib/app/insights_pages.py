@@ -76,55 +76,57 @@ TEXT = {
         "estate_desc": "Dónde cambia más el código, dónde se rompe más y dónde el conocimiento depende de una sola "
                        "persona, repo por repo, medido desde git.",
         "repo_title": "Insights: {repo}",
-        "repo_desc": "Hotspots, imanes de bugs y propiedad del código de {repo}, medidos desde su historial de git.",
-        "estate_tldr": "Repos medidos: {repos}. Hotspots: {hotspots}. Imanes de bugs: {magnets}. Componentes que "
-                       "dependen de una sola persona: {single} de {total}.",
+        "repo_desc": "Puntos calientes, imanes de bugs y propiedad del código de {repo}, medidos desde su historial "
+                     "de git.",
+        "estate_tldr": "Repos medidos: {repos}. Puntos calientes: {hotspots}. Imanes de bugs: {magnets}. "
+                       "Componentes que dependen de una sola persona: {single} de {total}.",
         "estate_none": "Todavía no hay ningún repo medido.",
         "repos": "Repos",
-        "estate_cols": ("Repo", "Commit indexado", "Commits en la ventana", "Hotspots", "Imanes de bugs",
+        "estate_cols": ("Repo", "Commit indexado", "Commits en la ventana", "Puntos calientes", "Imanes de bugs",
                         "Componentes en una sola persona"),
         "of": "{a} de {b}",
         "skipped": {"not cloned": "sin clonar", "not measured": "sin medir"},
-        "tldr": "Hotspots: {hotspots}. Imanes de bugs: {magnets}. Componentes que dependen de una sola persona: "
-                "{single} de {total}.",
-        "tldr_nocomp": "Hotspots: {hotspots}. Imanes de bugs: {magnets}.",
-        "tldr_little": "Historial insuficiente para ordenar archivos: {commits} en {months}. El ranking pide "
+        "tldr": "Puntos calientes: {hotspots}. Imanes de bugs: {magnets}. Componentes que dependen de una sola "
+                "persona: {single} de {total}.",
+        "tldr_nocomp": "Puntos calientes: {hotspots}. Imanes de bugs: {magnets}.",
+        "tldr_little": "Historial insuficiente para ordenar ficheros: {commits} en {months}. El ranking pide "
                        f"{TOO_LITTLE} commits.",
-        "tldr_nocode": "Este repo no tiene archivos de código, así que no hay nada que ordenar.",
+        "tldr_nocode": "Este repo no tiene ficheros de código, así que no hay nada que ordenar.",
         "head_line": "Commit {sha} · {commits} en {the} {months} hasta el {date}",
         "the": ("el", "los"),
         "head_none": "Todavía no hay commits.",
-        "hotspots": "Hotspots",
-        "hotspots_lede": "Archivos de producción que cambian mucho y siguen cambiando. Ordenados por churn.",
-        "hot_cols": ("Archivo", "Commits", "Líneas cambiadas"),
+        "hotspots": "Puntos calientes",
+        "hotspots_lede": "Ficheros de producción que cambian mucho y siguen cambiando. Ordenados por churn.",
+        "hot_cols": ("Fichero", "Commits", "Líneas cambiadas"),
         "magnets": "Imanes de bugs",
-        "magnets_lede": "Archivos de código con más commits de arreglo.",
-        "magnet_cols": ("Archivo", "Commits de arreglo", "Commits"),
+        "magnets_lede": "Ficheros de código con más commits de arreglo.",
+        "magnet_cols": ("Fichero", "Commits de arreglo", "Commits"),
         "none": "Ninguno.",
         "more": "y {n} más.",
         "ownership": "Propiedad",
         "own_cols": ("Medida", "Cantidad", "Proporción"),
-        "own_files": "Archivos de código con responsable",
+        "own_files": "Ficheros de código con responsable",
         "own_single": "Componentes que dependen de una sola persona",
         "uncovered_components": "Componentes que ninguna regla cubre",
-        "uncovered_hotspots": "Hotspots que ninguna regla cubre",
+        "uncovered_hotspots": "Puntos calientes que ninguna regla cubre",
         "measured": "Cómo se mide",
         "m_window": "Ventana: {months} hasta el último commit. La propiedad mira {own} atrás.",
-        "m_churn": f"Churn: cada commit que toca un archivo suma 0,5 elevado a su antigüedad en días dividida entre "
+        "m_churn": f"Churn: cada commit que toca un fichero suma 0,5 elevado a su antigüedad en días dividida entre "
                    f"{HALF_LIFE_DAYS}. Un cambio de hoy vale 1. Uno de hace {HALF_LIFE_DAYS} días vale 0,5.",
-        "m_hotspot": f"Hotspot: un archivo de producción en el {HOTSPOT_TOP * 100:.0f} % superior por churn, con al "
-                     f"menos {HOTSPOT_MIN_COMMITS} commits y {HOTSPOT_MIN_RECENT} en los últimos {RECENT_DAYS} "
-                     f"días. Los tests nunca son hotspots.",
-        "m_magnet": f"Imán de bugs: un archivo de código con al menos {MAGNET_MIN_FIXES} commits de arreglo. El "
+        "m_hotspot": f"Punto caliente: un fichero de producción en el {HOTSPOT_TOP * 100:.0f} % superior por churn, "
+                     f"con al menos {HOTSPOT_MIN_COMMITS} commits y {HOTSPOT_MIN_RECENT} en los últimos {RECENT_DAYS} "
+                     f"días. Los tests nunca son puntos calientes.",
+        "m_magnet": f"Imán de bugs: un fichero de código con al menos {MAGNET_MIN_FIXES} commits de arreglo. El "
                     f"orden usa el mismo decaimiento.",
         "m_fix": "Commit de arreglo: su tipo es fix o hotfix, o su asunto contiene fix, fixes, fixed, bug, bugfix "
                  "o hotfix. Las palabras de insights.fix_words también cuentan.",
-        "m_owner": "Responsable: la única persona que cambió al menos la mitad de las líneas de un archivo en la "
+        "m_owner": "Responsable: la única persona que cambió al menos la mitad de las líneas de un fichero en la "
                    "ventana de propiedad. Los bots nunca lo son. Una persona con dos emails cuenta una vez.",
-        "m_bus": "Bus factor: el mínimo de personas que son responsables de más de la mitad de los archivos con "
+        "m_bus": "Bus factor: el mínimo de personas que son responsables de más de la mitad de los ficheros con "
                  "responsable de un componente.",
-        "m_declared": "Cubierto: CODEOWNERS o catalog-info.yaml nombra un responsable para el archivo.",
-        "unit": {"commit": ("commit", "commits"), "month": ("mes", "meses"), "hotspot": ("hotspot", "hotspots"),
+        "m_declared": "Cubierto: CODEOWNERS o catalog-info.yaml nombra un responsable para el fichero.",
+        "unit": {"commit": ("commit", "commits"), "month": ("mes", "meses"),
+                 "hotspot": ("punto caliente", "puntos calientes"),
                  "magnet": ("imán de bugs", "imanes de bugs"), "repo": ("repo", "repos")},
     },
 }
