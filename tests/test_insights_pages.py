@@ -72,6 +72,15 @@ def test_the_hotspots_table_has_no_test_column(measured):
         assert head in lines, rel
 
 
+def test_the_hotspot_sentence_writes_5_percent_with_a_space(measured):
+    en = (measured.root / "docs/quality/insights/api.md").read_text(encoding="utf-8")
+    es = (measured.root / "docs/i18n/es/quality/insights/api.md").read_text(encoding="utf-8")
+    assert ("Hotspot: a production file in the top 5 % by churn, with at least 3 commits and 1 in the last 90 days. "
+            "Tests are never hotspots.") in en
+    assert ("Hotspot: un archivo de producción en el 5 % superior por churn, con al menos 3 commits y 1 en los "
+            "últimos 90 días. Los tests nunca son hotspots.") in es
+
+
 def test_the_pages_pass_the_structure_check(measured):
     from lib import quality
     rows = [r for r in measured.services.doc_status.collect() if r["path"].startswith("quality/insights/")]

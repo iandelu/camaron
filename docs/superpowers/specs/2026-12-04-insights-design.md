@@ -112,8 +112,8 @@ A measure whose input is missing says so and names the command that provides it.
   those lines.
 - **Component.** A repo with more than one build module (Maven, Gradle or npm workspace) has one component per module,
   as `codemap.split()` names it. A repo with one module has one component per first package below the common root of
-  its production files. It needs no graph. It counts every module and package. repowise groups files by its graph and leaves some out, so its counts are
-  lower.
+  its production files. It needs no graph. It counts every module and package. repowise groups files by its graph and
+  leaves some out, so its counts are lower.
 - **Bus factor.** Per component: sort its owners by how many owned files they hold. The bus factor is the fewest
   owners that together hold more than half the owned files.
 - **Declared owners.** CODEOWNERS (at the root, `.github/` or `docs/`) and `catalog-info.yaml`'s `spec.owner`. The

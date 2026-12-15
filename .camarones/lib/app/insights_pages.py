@@ -57,7 +57,7 @@ TEXT = {
         "m_window": "Window: the {months} to the newest commit. Ownership looks back {own}.",
         "m_churn": f"Churn: each commit that changes a file adds 0.5 to the power of its age in days divided by "
                    f"{HALF_LIFE_DAYS}. A change today counts 1. A change {HALF_LIFE_DAYS} days old counts 0.5.",
-        "m_hotspot": f"Hotspot: a production file in the top {HOTSPOT_TOP:.0%} by churn, with at least "
+        "m_hotspot": f"Hotspot: a production file in the top {HOTSPOT_TOP * 100:.0f} % by churn, with at least "
                      f"{HOTSPOT_MIN_COMMITS} commits and {HOTSPOT_MIN_RECENT} in the last {RECENT_DAYS} days. "
                      f"Tests are never hotspots.",
         "m_magnet": f"Bug magnet: a code file with at least {MAGNET_MIN_FIXES} fix commits. The ranking uses the "
@@ -112,7 +112,7 @@ TEXT = {
         "m_window": "Ventana: {months} hasta el último commit. La propiedad mira {own} atrás.",
         "m_churn": f"Churn: cada commit que toca un archivo suma 0,5 elevado a su antigüedad en días dividida entre "
                    f"{HALF_LIFE_DAYS}. Un cambio de hoy vale 1. Uno de hace {HALF_LIFE_DAYS} días vale 0,5.",
-        "m_hotspot": f"Hotspot: un archivo de producción en el {HOTSPOT_TOP:.0%} superior por churn, con al "
+        "m_hotspot": f"Hotspot: un archivo de producción en el {HOTSPOT_TOP * 100:.0f} % superior por churn, con al "
                      f"menos {HOTSPOT_MIN_COMMITS} commits y {HOTSPOT_MIN_RECENT} en los últimos {RECENT_DAYS} "
                      f"días. Los tests nunca son hotspots.",
         "m_magnet": f"Imán de bugs: un archivo de código con al menos {MAGNET_MIN_FIXES} commits de arreglo. El "
