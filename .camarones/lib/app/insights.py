@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
-from lib.app import services
+from lib.app import insights_pages, services
 from lib.common import CACHE, repo_dir
 from lib.core import yamlio
 from lib.domain.insights import churn, codeowners, components as comp, owners
@@ -183,4 +183,4 @@ def run(repos: list[str] | None = None, log: Log = print) -> dict:
                 results[n] = r
     for n in names:
         log(f"{n}: not cloned" if "skipped" in results[n] else _summary(n, results[n]))
-    return {"repos": results, "pages": []}
+    return {"repos": results, "pages": insights_pages.write(results, log)}
