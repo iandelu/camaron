@@ -119,3 +119,24 @@ def test_the_clis_setup_on_a_join_writes_no_page(kit, tmp_path, monkeypatch):
     Setup().run(SimpleNamespace(profile=None, ci=False), SimpleNamespace(services=mate.services))
     assert not (mate.root / "docs/quality/insights").exists()
     assert list((mate.root / ".camarones/.cache/insights").glob("*.json"))
+
+
+def run_cli_setup(mate):
+    from types import SimpleNamespace
+    from lib.interfaces.cli.commands.machine import Setup
+    Setup().run(SimpleNamespace(profile=None, ci=False), SimpleNamespace(services=mate.services))
+
+
+def test_a_new_projects_cli_setup_writes_its_pages(kit, tmp_path, monkeypatch):
+    mate = joined_offline(kit, tmp_path, monkeypatch)
+    (mate.onboard.firstrun_file(mate.root)).unlink()
+    assert not mate.onboard.local_ready()
+    run_cli_setup(mate)
+    assert (mate.root / "docs/quality/insights/index.md").exists()
+
+
+def test_a_finished_join_writes_pages_again(kit, tmp_path, monkeypatch):
+    mate = joined_offline(kit, tmp_path, monkeypatch)
+    mate.onboard.save_json(mate.onboard.firstrun_file(mate.root), {"done": True})
+    run_cli_setup(mate)
+    assert (mate.root / "docs/quality/insights/index.md").exists()

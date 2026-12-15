@@ -17,15 +17,14 @@ class Setup(Command):
         parser.add_argument("--profile", choices=["quick", "full"])
 
     def run(self, args: argparse.Namespace, cli: CliContext) -> int:
-        from lib import onboard, plan
+        from lib import install_state, plan
         if args.profile:
             cli.services.components.set_profile(args.profile)
         cli.services.templates.init_templates()
-        cli.services.setup.setup(ci=args.ci, pages=not onboard.joining())
+        cli.services.setup.setup(ci=args.ci, pages=not install_state.saved_join())
         if not args.ci:
             plan.sync()
             plan.set_status("setup", "done", "cli setup")
-            from lib import install_state
             install_state.mark_setup()
         return 0
 

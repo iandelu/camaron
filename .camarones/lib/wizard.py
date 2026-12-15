@@ -2593,7 +2593,7 @@ class W:
             return False
         self.repo_pointer()
         self.banner()
-        ok = self.safe(self.busy, services.current().setup.setup, pages=not onboard.joining(), total=services.current().setup.setup_steps())
+        ok = self.safe(self.busy, services.current().setup.setup, pages=not install_state.saved_join(), total=services.current().setup.setup_steps())
         plan.sync()
         if ok:
             plan.set_status("setup", "done", "wizard")
