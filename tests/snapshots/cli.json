@@ -1769,14 +1769,17 @@
     "args": [
      {
       "action": "_StoreAction",
-      "choices": null,
+      "choices": [
+       "run",
+       "risk"
+      ],
       "const": null,
       "default": "run",
       "dest": "action",
       "nargs": "?",
       "options": [],
       "required": null,
-      "type": null
+      "type": "_action"
      },
      {
       "action": "_StoreAction",

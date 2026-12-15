@@ -175,8 +175,19 @@ def test_a_project_with_no_repos_says_so_on_stderr(kit):
 
 
 def test_a_stray_argument_is_refused_and_names_repo(measured):
-    for args in (("run", "api"), ("api"), ("risk", "api:src/main/java/a/A.java", "--repo", "api")):
+    for args in (("run", "api"), ("api",), ("risk", "api:src/main/java/a/A.java", "--repo", "api")):
         r = cli(measured, *args)
         assert r.returncode == 2, args
     assert "--repo api" in cli(measured, "run", "api").stderr
     assert "--repo api" in cli(measured, "api").stderr
+
+
+def test_the_help_and_the_usage_line_keep_run_and_risk(measured):
+    assert "{run,risk}" in cli(measured, "--help").stdout
+    r = cli(measured, "api")
+    assert "{run,risk}" in r.stderr and "unexpected argument api: to pick a repo, give --repo api" in r.stderr
+
+
+def test_a_path_with_no_repo_is_told_to_use_repo_colon_path(measured):
+    r = cli(measured, "risk", "src/A.java")
+    assert "give it as repo:path" in r.stdout and "no such repo" not in r.stdout

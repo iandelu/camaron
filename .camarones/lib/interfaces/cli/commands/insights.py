@@ -28,18 +28,24 @@ def _join(parts: list[dict]) -> dict:
     return out
 
 
+def _action(value: str) -> str:
+    if value not in ("run", "risk"):
+        raise argparse.ArgumentTypeError(f"unexpected argument {value}: to pick a repo, give --repo {value}")
+    return value
+
+
 @command("insights", "app", "analyze", es="Riesgo del código: hotspots, imanes de bugs y dueños",
          en="Code risk: hotspots, bug magnets and owners")
 class Insights(Command):
     def configure(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("action", nargs="?", default="run")
+        parser.add_argument("action", nargs="?", default="run", choices=("run", "risk"), type=_action)
         parser.add_argument("args", nargs="*")
         parser.add_argument("--repo", action="append")
         parser.add_argument("--json", action="store_true")
 
     def run(self, args: argparse.Namespace, cli: CliContext) -> int:
         known = cli.services.workspace.repo_names()
-        action, rest = (args.action, args.args) if args.action in ("run", "risk") else ("run", [args.action, *args.args])
+        action, rest = args.action, args.args
         if action == "run" and rest:
             print(f"unexpected argument {rest[0]}: to pick a repo, give --repo {rest[0]}", file=sys.stderr)
             return 2
@@ -74,7 +80,10 @@ class Insights(Command):
         known = {r.casefold() for r in cli.services.workspace.repo_names()}
         for t in out["missing"]:
             repo = t.partition(":")[0].casefold()
-            print(f"not a code file at the last measure: {t}" if repo in known else f"not found: {t} (no such repo)")
+            if ":" not in t:
+                print(f"not found: {t} (give it as repo:path)")
+            else:
+                print(f"not a code file at the last measure: {t}" if repo in known else f"not found: {t} (no such repo)")
         for r in out["unmeasured"]:
             print(f"{r}: not measured, run `camaron insights`")
         return 0
