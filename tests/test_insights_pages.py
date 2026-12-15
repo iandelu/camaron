@@ -65,6 +65,13 @@ def test_the_es_page_is_written_in_spanish(measured):
     assert "Hotspots" in text and "How this is measured" not in text
 
 
+def test_the_hotspots_table_has_no_test_column(measured):
+    for rel, head in (("docs/quality/insights/api.md", "| File | Commits | Lines changed |"),
+                      ("docs/i18n/es/quality/insights/api.md", "| Archivo | Commits | Líneas cambiadas |")):
+        lines = (measured.root / rel).read_text(encoding="utf-8").splitlines()
+        assert head in lines, rel
+
+
 def test_the_pages_pass_the_structure_check(measured):
     from lib import quality
     rows = [r for r in measured.services.doc_status.collect() if r["path"].startswith("quality/insights/")]

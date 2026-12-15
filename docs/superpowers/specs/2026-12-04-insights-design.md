@@ -401,7 +401,7 @@ main @ 1a2b3c4d · 60 commits in the 6 months to 2026-11-20 · graph from 2026-1
 3. Import cycle between 2 files — `Order.java` · `Customer.java`
 
 ## Hotspots
-| File | Commits | Lines changed | Test |
+| File | Commits | Lines changed |
 ...
 ```
 

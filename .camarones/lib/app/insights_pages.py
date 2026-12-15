@@ -41,8 +41,7 @@ TEXT = {
         "head_none": "No commits yet.",
         "hotspots": "Hotspots",
         "hotspots_lede": "Production files that change a lot and keep changing. Sorted by churn.",
-        "hot_cols": ("File", "Commits", "Lines changed", "Test"),
-        "yes": "Yes", "no": "No",
+        "hot_cols": ("File", "Commits", "Lines changed"),
         "magnets": "Bug magnets",
         "magnets_lede": "Code files with the most fix commits.",
         "magnet_cols": ("File", "Fix commits", "Commits"),
@@ -97,8 +96,7 @@ TEXT = {
         "head_none": "Todavía no hay commits.",
         "hotspots": "Hotspots",
         "hotspots_lede": "Archivos de producción que cambian mucho y siguen cambiando. Ordenados por churn.",
-        "hot_cols": ("Archivo", "Commits", "Líneas cambiadas", "Test"),
-        "yes": "Sí", "no": "No",
+        "hot_cols": ("Archivo", "Commits", "Líneas cambiadas"),
         "magnets": "Imanes de bugs",
         "magnets_lede": "Archivos de código con más commits de arreglo.",
         "magnet_cols": ("Archivo", "Commits de arreglo", "Commits"),
@@ -212,8 +210,8 @@ def _body_repo(r: dict, t: dict) -> str:
              f"## {t['hotspots']}", "", t["hotspots_lede"], ""]
     hot = r["hotspots"]
     if hot:
-        lines += _table(t["hot_cols"], [[f"`{p}`", str(files[p]["commits"]), str(files[p]["added"] + files[p]["deleted"]),
-                                         t["yes"] if files[p]["test"] else t["no"]] for p in hot[:HOTSPOTS_LISTED]])
+        lines += _table(t["hot_cols"], [[f"`{p}`", str(files[p]["commits"]), str(files[p]["added"] + files[p]["deleted"])]
+                                        for p in hot[:HOTSPOTS_LISTED]])
         if len(hot) > HOTSPOTS_LISTED:
             lines += ["", t["more"].format(n=len(hot) - HOTSPOTS_LISTED)]
     else:
