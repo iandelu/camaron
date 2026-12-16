@@ -167,10 +167,19 @@ def test_build_unchanged(kit):
             {"deg": [0, 1], "group": 3, "in": [], "label": "OrderResource", "out": [[1, 1]],
              "path": "api-web/src/main/java/demo/shop/web/OrderResource.java", "sub": ""},
         ],
-        "format": 3,
+        "format": 4,
         "groups": [{"files": 2, "id": 0, "label": "core/orders"}, {"files": 1, "id": 1, "label": "core/payments"},
                    {"files": 1, "id": 2, "label": "core/payments/dto"}, {"files": 1, "id": 3, "label": "web/web"}],
         "links": [{"s": 0, "t": 1, "w": 2}, {"s": 1, "t": 2, "w": 1}, {"s": 3, "t": 0, "w": 1}],
         "repo": "api",
         "stats": {"commit": "abc1234", "files": 5, "groups": 4},
     }
+
+
+def test_a_map_cached_by_format_3_is_built_again(kit):
+    write_graph(kit)
+    st = (kit.root / "graph" / "api" / "graph.json").stat()
+    kit.codemap.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    (kit.codemap.CACHE_DIR / "api.json").write_text(
+        json.dumps({"stamp": f"3:{st.st_mtime_ns}:{st.st_size}", "map": {"stale": True}}), encoding="utf-8")
+    assert "stale" not in kit.codemap.load("api")

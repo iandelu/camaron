@@ -102,7 +102,7 @@ def _logical(path: str) -> str:
 def search_docs(query: str, limit: int = 8) -> str:
     if not re.search(r"\w\w", query):
         return "Empty query."
-    hits = services.current().search.search(query, limit)
+    hits = services.current().search.search(query, limit, agents=True)
     usage.record("mcp:search_docs", channel="agent", hit=bool(hits), query=query)
     if not hits:
         return f"No page mentions: {query}"
@@ -161,7 +161,7 @@ def list_docs() -> str:
 
 def doc_status() -> str:
     usage.record("mcp:doc_status")
-    rows = services.current().doc_status.collect()
+    rows = [r for r in services.current().doc_status.collect() if not logical_paths.agent_hidden(r["path"])]
     s = trust_levels.summary(rows)
     lines = [f"{s['total']} pages: confirmed {s['confirmed']}, draft {s['draft']}, needs-reconfirm {s['needs-reconfirm']}, "
              f"orphans {s['orphans']}, untranslated {s['untranslated']}"]
@@ -190,7 +190,7 @@ def repo_graph(question: str, repo: str | None = None) -> str:
 
 
 def ask(question: str, limit: int = 3) -> str:
-    hits = services.current().search.search(question, 20) if re.search(r"\w\w", question) else []
+    hits = services.current().search.search(question, 20, agents=True) if re.search(r"\w\w", question) else []
     usage.record("mcp:ask", channel="agent", hit=bool(hits), query=question)
     rows, parts = _rows(), []
     for h in hits:
@@ -351,6 +351,10 @@ HANDLERS = {"search_docs": search_docs, "read_doc": read_doc, "list_docs": list_
             "ask": ask, "repo_graph": repo_graph, "architecture": architecture, "propose_edit": propose_edit, "add_feedback": add_feedback,
             "mark_suspect": mark_suspect, "pipeline_status": pipeline_status, "run_node": run_node,
             "run_events": run_events, "kpis": kpis, "board_next": board_next, "board_waves": board_waves}
+
+from .interfaces.mcp import insights as _insights_tools  # noqa: E402
+TOOLS.extend(_insights_tools.TOOLS)
+HANDLERS.update(_insights_tools.HANDLERS)
 
 PROMPTS = {
     "implement-feature": {

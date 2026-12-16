@@ -204,7 +204,7 @@ def docs_to_read(title: str, files: Sequence[str] = (), limit: int = TO_READ) ->
                 hits.append({"path": logical, "section": None, "why": f"cites {cited}",
                              "trust": trust_levels.trust_of(fm, frontmatter.body_sha(body))})
     seen = {h["path"] for h in hits}
-    for h in services.current().search.search(title, limit=limit):
+    for h in services.current().search.search(title, limit=limit, agents=True):
         if h["path"] not in seen:
             hits.append({"path": h["path"], "section": h.get("section"), "trust": h["trust"], "why": "search"})
             seen.add(h["path"])

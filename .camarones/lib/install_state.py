@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .common import CAM_LAYOUT, HOME, ROOT, WORKSPACE, VERSIONS, repo_dir, load_json, save_json
 from .core.process import run, which
+from .harness.ctx import Ctx
 from .app import guard, services
 
 STORE_DIR = HOME / ".camarones" / "install"
@@ -157,3 +158,10 @@ def forget(root: Path | None = None) -> None:
     p.unlink(missing_ok=True)
     if p.parent.is_dir() and not any(p.parent.iterdir()):
         p.parent.rmdir()
+
+
+def saved_join() -> bool:
+    """This machine's saved first run is an unfinished join. Unlike `onboard.joining()` it never infers one: a plain
+    CLI install has no firstrun.json and is not ready here, which `joining()` reads as a join. A join writes no pages."""
+    saved = load_json(Ctx.for_root(ROOT).cache / "firstrun.json", {})       # the file onboard.firstrun_file names
+    return saved.get("mode") == "join" and not saved.get("done")

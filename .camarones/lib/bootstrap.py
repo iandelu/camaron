@@ -120,6 +120,11 @@ def _repos() -> object:
     return repos
 
 
+def _git_history() -> object:
+    from lib.adapters.git import log
+    return log
+
+
 def _doc_state() -> object:
     from lib.adapters.stores import doc_state
     return doc_state
@@ -180,6 +185,16 @@ def _search() -> object:
     return search
 
 
+def _insights() -> object:
+    from lib.app import insights
+    return insights
+
+
+def _insights_query() -> object:
+    from lib.app import insights_query
+    return insights_query
+
+
 PROVIDERS: dict[str, Callable[[], object]] = {
     "launcher": _launcher,
     "diagrams": _diagrams,
@@ -202,6 +217,7 @@ PROVIDERS: dict[str, Callable[[], object]] = {
     "export_site": _export_site,
     "workspace": _workspace,
     "repos": _repos,
+    "git_history": _git_history,
     "repo_facts": _repo_facts,
     "doc_state": _doc_state,
     "docs": _docs,
@@ -212,6 +228,8 @@ PROVIDERS: dict[str, Callable[[], object]] = {
     "doc_edit": _doc_edit,
     "translations": _translations,
     "search": _search,
+    "insights": _insights,
+    "insights_query": _insights_query,
     "worktrees": _worktrees,
     "guard": _guard,
     "guard_gate": _guard_gate,

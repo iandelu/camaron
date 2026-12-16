@@ -316,7 +316,7 @@ def test_greenfield_without_repos_sets_up_and_plans(kit, monkeypatch):
     ws = kit.services.workspace.workspace()
     ws["repos"], ws["project"]["kind"] = [], "greenfield"
     kit.services.workspace.save_workspace(ws)
-    monkeypatch.setattr(kit.services.setup, "setup", lambda ci=False, log=print, comps=None: True)
+    monkeypatch.setattr(kit.services.setup, "setup", lambda ci=False, log=print, comps=None, pages=True: True)
     assert kit.onboard.run_setup(lambda _: None) is True
     data = kit.plan.load()
     assert kit.plan.get(data, "setup")["status"] == "done"
@@ -325,7 +325,7 @@ def test_greenfield_without_repos_sets_up_and_plans(kit, monkeypatch):
 
 
 def test_a_failed_setup_is_not_marked_done(kit, monkeypatch):
-    monkeypatch.setattr(kit.services.setup, "setup", lambda ci=False, log=print, comps=None: False)
+    monkeypatch.setattr(kit.services.setup, "setup", lambda ci=False, log=print, comps=None, pages=True: False)
     assert kit.onboard.run_setup(lambda _: None) is False
     assert kit.plan.get(kit.plan.load(), "setup")["status"] != "done"
 

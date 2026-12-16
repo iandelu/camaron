@@ -242,6 +242,15 @@ def copy_wired(base: Path, home: Path) -> SimpleNamespace:
 
 
 @pytest.fixture
+def measured(kit):
+    """The synthetic project after one insights run on a repo with history."""
+    from fixtures.insights import history
+    history(kit.ws / "api")
+    kit.services.insights.run(log=lambda _: None)
+    return kit
+
+
+@pytest.fixture
 def wired(kit):
     """A documented project (`wire_project`): `kit` already copied one when the test asked for this fixture."""
     return kit if hasattr(kit, "linked") else wire_project(kit)

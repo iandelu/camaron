@@ -7,7 +7,7 @@ import re
 from lib.app import doc_status, services
 from lib.core.clock import now
 from lib.core.paths import rel_file
-from lib.domain.docs import frontmatter
+from lib.domain.docs import frontmatter, logical_paths
 from lib.domain.docs.page_versions import PageConflict
 
 
@@ -46,7 +46,8 @@ REVIEW_ORDER = ["domain", "glossary", "business-flow", "architecture", "data-mod
 def review_queue() -> list[dict]:
     """Pages waiting for a human: re-confirmations first, then by how much the doc type matters to agents."""
     rows = [r for r in doc_status.collect() if r["trust"] != "confirmed" and r["type"] != "interview" and r["owner"] != "human"
-            and r["has_frontmatter"] and r["path"] != "status.md"]
+            and r["has_frontmatter"] and r["path"] != "status.md"
+            and not logical_paths.agent_hidden(r["path"])]
     waiting = {m.group(1) for l in services.current().docs.pending_feedback() if (m := re.match(r"- \[ \] `([^`]+)`", l))}
     rows = [r for r in rows if r["file"] not in waiting]      # changes requested: back in the queue once the AI fixed them
     def key(r):

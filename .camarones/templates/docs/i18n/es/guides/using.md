@@ -166,6 +166,27 @@ del mismo repo, que es donde está la versión.
 SonarQube: guarda un token en **Ajustes › Tokens** y la comprobación de salud lee la puerta de calidad, la cobertura y
 los problemas de cada repo.
 
+**El riesgo del código** sale solo de git (`camaron insights`), sin IA. Marca los puntos calientes, los ficheros de
+producción que más cambian, y los imanes de bugs, los ficheros con arreglos repetidos. Las páginas de
+`docs/quality/insights/` llevan cifras y nunca nombres.
+
+Para preguntar por fichero, usa `camaron insights risk <repo:ruta>` o `--repo X`. Con `--json`, y en la herramienta
+`code_risk`, la respuesta puede nombrar a un responsable.
+
+Si git falla en un repo, `camaron insights` lo dice, mide los demás y sale con 1. El repo conserva su último resultado.
+Una página de `docs/quality/insights/` que el kit no escribió no se reescribe nunca.
+
+Ajusta la medida bajo `insights:` en `.camarones/workspace.yaml`. Las claves que no conoce se ignoran.
+
+| Clave | Por defecto | Qué hace | Ejemplo |
+|---|---|---|---|
+| `months` | `6` | Meses de historia que cuentan para los puntos calientes y los imanes de bugs. | `months: 3` |
+| `ownership_months` | `24` | Meses de historia que cuentan para los responsables de ficheros. | `ownership_months: 12` |
+| `exclude` | `[]` | Rutas de ficheros que se dejan fuera. `*` también cruza carpetas. | `exclude: ["src/generated/*"]` |
+| `fix_words` | `[]` | Palabras extra que marcan un commit como arreglo. | `fix_words: [parche]` |
+| `aliases` | `[]` | Emails que son una sola persona, una lista por persona. | `aliases: [[ana@acme.io, ana@casa.io]]` |
+| `bots` | `[]` | Nombres o emails que nunca son responsables de un fichero. | `bots: [ci-bot]` |
+
 <!-- go:quality -->
 <!-- go:quality/libs -->
 

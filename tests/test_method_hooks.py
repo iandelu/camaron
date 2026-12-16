@@ -142,6 +142,14 @@ def test_a_docs_tool_in_the_transcript_counts_as_consulted(documented, rh, tmp_p
     assert rh.pre_edit(edit(documented, "s-4", transcript=t)) == (0, "")
 
 
+def test_a_code_risk_call_does_not_count_as_consulted(documented, rh, tmp_path):
+    t = tmp_path / "s-4b.jsonl"
+    use = {"type": "tool_use", "id": "t1", "name": "mcp__camarones__code_risk", "input": {"repo": "api"}}
+    t.write_text(json.dumps({"type": "assistant", "message": {"content": [use]}}) + "\n", encoding="utf-8")
+    code, text = rh.pre_edit(edit(documented, "s-4b", transcript=t))
+    assert code != 0 or text
+
+
 def test_reading_a_docs_page_counts_as_consulted(documented, rh, tmp_path):
     t = tmp_path / "s-5.jsonl"
     page = str(documented.root / "docs" / "flows" / "payments.md")

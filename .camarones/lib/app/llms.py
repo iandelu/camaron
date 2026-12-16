@@ -6,7 +6,7 @@ import os, re
 
 from lib.app import doc_status, services
 from lib.common import DOCS, ROOT
-from lib.domain.docs import directives, frontmatter
+from lib.domain.docs import directives, frontmatter, logical_paths
 
 SECTIONS = ["index.md", "overview", "architecture", "domain", "flows", "data", "deployment", "decisions", "quality",
             "guides", "repos"]
@@ -15,7 +15,7 @@ SECTIONS = ["index.md", "overview", "architecture", "domain", "flows", "data", "
 def readable() -> list[dict]:
     """Rows an agent may read today (the freshness gate), in llms.txt order; interviews last."""
     from lib.harness import freshness
-    rows = doc_status.collect()
+    rows = [r for r in doc_status.collect() if not logical_paths.agent_hidden(r["path"])]
     block = freshness.policy() == "block"
     ok = [r for r in rows if not block or freshness.gate(r["path"], r["trust"], r.get("freshness"))[0]]
     return sorted(ok, key=_llms_key)
@@ -30,7 +30,8 @@ def _llms_key(r: dict) -> tuple:
 def llms() -> int:
     """docs/llms.txt (index, llmstxt.org) and docs/llms-full.txt (every page agents may read, one file)."""
     from lib.harness import freshness
-    ws, rows = services.current().workspace.workspace(), doc_status.collect()
+    ws = services.current().workspace.workspace()
+    rows = [r for r in doc_status.collect() if not logical_paths.agent_hidden(r["path"])]
     home = next((r for r in rows if r["path"] == "index.md"), None)
     intro = (home or {}).get("description") or f"Living documentation of {ws['project']['name']}."
     lines = [f"# {ws['project']['name']}", "",

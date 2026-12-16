@@ -473,12 +473,13 @@ class Status(Command):
         parser.add_argument("--json", action="store_true")
 
     def run(self, args: argparse.Namespace, cli: CliContext) -> int:
-        from lib.domain.docs import trust_levels
+        from lib.domain.docs import logical_paths, trust_levels
         rows = cli.services.doc_status.collect()
         if args.json:
             print(json.dumps(rows, indent=2, ensure_ascii=False))
         else:
             icon = {"confirmed": "✅", "needs-reconfirm": "⚠️ ", "draft": "✨"}
+            rows = [r for r in rows if not logical_paths.agent_hidden(r["path"])]
             for r in rows:
                 extra = ([f"ORPHAN({len(r['orphan_sources'])})"] if r["orphan_sources"] else []) + \
                         [f"{k}:{v}" for k, v in r["i18n"].items() if v != "current"]

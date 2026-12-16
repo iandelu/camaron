@@ -11,7 +11,7 @@ from datetime import date, datetime
 from functools import lru_cache
 
 from .common import ROOT, CACHE, WORK, WS_FILE, run, out, load_json, save_json
-from .domain.docs import trust_levels
+from .domain.docs import logical_paths, trust_levels
 from .app import services
 
 DIR = WORK / "usage"
@@ -137,6 +137,7 @@ def _doc_commits(keys: list[str]) -> dict[str, tuple[int, set]]:
 def _health() -> tuple[dict, list[str]]:
     from . import plan
     rows = services.current().doc_status.collect() if (ROOT / "docs").exists() else []
+    rows = [r for r in rows if not logical_paths.agent_hidden(r["path"])]
     s = trust_levels.summary(rows)
     done, total = plan.progress() if plan.PLAN.exists() else (0, 0)
     try:

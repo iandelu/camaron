@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-4.98.0-ff875f?style=flat-square" alt="Versión 4.98.0">
+  <img src="https://img.shields.io/badge/version-4.99.0-ff875f?style=flat-square" alt="Versión 4.99.0">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10 o superior">
   <img src="https://img.shields.io/badge/agentes-Claude_Code_%C2%B7_Codex-8bd5ca?style=flat-square" alt="Integración con Claude Code y Codex">
   <img src="https://img.shields.io/badge/macOS_%C2%B7_Windows_%C2%B7_Linux-182430?style=flat-square" alt="macOS, Windows y Linux">
@@ -557,7 +557,7 @@ Cada función es un comando `camaron`; `camaron catalog` dice dónde vive cada u
 | Preparar la máquina | `setup`, `doctor`, `config`, `sync`, `detect`, `stack`, `profile`, `self-update`, `upgrade`, `version` |
 | El plan | `plan` (`next`, `start`, `note`, `done`, `redo`, `approve`, `sync`, `cost`), `run`, `autopilot`, `runs`, `pipeline`, `prompt`, `interview`, `docs reset` |
 | Leer y revisar | `up`, `down`, `portal`, `status`, `confirm`, `feedback`, `review`, `fresh`, `translated`, `llms` |
-| Documentación sin IA | `pages` (alias `diagrams`), `blocks`, `schemas`, `inventory`, `bump`, `radar`, `history`, `arch-draft`, `arch-validate`, `arch-verify`, `graph`, `wiki` |
+| Documentación sin IA | `pages` (alias `diagrams`), `blocks`, `schemas`, `inventory`, `bump`, `radar`, `history`, `insights`, `arch-draft`, `arch-validate`, `arch-verify`, `graph`, `wiki` |
 | Calidad y medida | `check`, `health`, `kpis`, `stats`, `eval`, `ab`, `changes`, `mark-documented` |
 | Decisiones | `adr` (`list`, `candidates`, `new`, `pack`, `write`, `show`, `accept`, `reject`) |
 | Tablero | `board` (`init`, `add`, `list`, `show`, `move`, `assign`, `link`, `archive`, `repair`, `next`, `waves`, `story`) |
@@ -601,6 +601,8 @@ commits, quién trabaja dónde, ficheros que cambian juntos, tickets entre repos
 herramientas en `docs/overview/tooling.md` y `stack` corrige uno mal detectado. `schemas` lee tablas y colecciones de
 migraciones (Flyway, Liquibase), entidades (JPA, SQLAlchemy, Django, TypeORM, Prisma), Mongo y Firestore.
 `arch-draft` propone un borrador C4 (entiende proyectos Firebase) y escribe en cada elemento y relación que respalda el código su ancla `metadata { code [...] }` (`repo:ruta#Ln`); un borrador nuevo deja como `no-evidence` el actor `user`, el elemento del sistema y la relación `user -> …`, así que `check --strict` falla tras un `arch-draft --save` recién hecho hasta que una persona los confirma con `#confirmed` (los elementos, desde el editor C4 del portal; la relación, escribiéndolo en su bloque); `arch-verify --ack` no basta, solo vuelve a sellar. Cómo se comprueba y qué hace CI: [El C4 respaldado por el código](#el-c4-respaldado-por-el-código).
+
+`camaron insights` mide el riesgo de git de cada repo, sin IA. Deja los puntos calientes, los ficheros con más arreglos y los componentes que dependen de una sola persona en `docs/quality/insights/`, solo con cifras. `camaron insights risk <repo:ruta>` contesta por fichero y no nombra a nadie. Solo `--json` y la herramienta MCP `code_risk` pueden nombrar a un responsable.
 
 **El C4 en un repo.** Si un repo de servicio ya tiene su propio modelo LikeC4, `cam-docs` no hace otro: `project.architecture: <repo>:<ruta>` en `.camarones/workspace.yaml` (por ejemplo `api:docs/architecture`) lo convierte en el modelo del proyecto. El portal lista sus vistas, el explorador C4 se construye desde él, el editor de Arquitectura cambia sus `.c4` (que commiteas en ese repo), `check` comprueba las fuentes `c4:` contra él, el MCP `likec4` lo lee y `arch-draft` no escribe un borrador aparte. `check` avisa si la clave nombra un repo que no existe o una carpeta que aún no está; sin la clave, todo sigue en `docs/architecture/`.
 

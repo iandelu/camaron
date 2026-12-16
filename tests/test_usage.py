@@ -211,3 +211,15 @@ def test_wizard_stats_view_and_toggle(kit, fake_wizard):
     w.paged = lambda *_a: None
     w.do_stats()
     assert not kit.usage.enabled()
+
+
+def test_status_and_the_usage_report_count_the_rows_they_show(kit):
+    page(kit, "overview.md", "Overview")
+    page(kit, "quality/insights/api.md", "Insights: api")
+    r = cli(kit.root, kit.ws, "status")
+    assert r.returncode == 0 and "quality/insights" not in r.stdout and "1 docs" in r.stdout, r.stdout
+    rows = json.loads(cli(kit.root, kit.ws, "status", "--json").stdout)
+    assert any(x["path"] == "quality/insights/api.md" for x in rows)
+    rep = kit.usage.report(today=date(2026, 10, 15))
+    assert "quality/insights/api.md" not in rep["unread_pages"]
+    assert len(rep["unread_pages"]) <= rep["health"]["pages"]
