@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Aviso, Button, Chip, EmptyState, Skeleton, TrustPill } from '@camaron/ui'
 import { postJSON } from '../api.js'
-import { docsGet } from '../docsApi.js'
+import { docsGet, peekDocs } from '../docsApi.js'
 import { c4Box, drawC4, flowViewId, loadViewers } from '../content/doc.js'
 import { core } from '../core.js'
 import { splitElements, viewFile } from './c4.js'
@@ -88,7 +88,7 @@ function C4View({ view, t }) {
 // The view's elements: review, edit, confirm or remove what the AI drafted (lib/c4edit.py), its relations in and out.
 // What is still to review is open; what a person confirmed folds into its own section.
 function Elements({ id, t }) {
-  const [v, setV] = useState(null)
+  const [v, setV] = useState(() => peekDocs('c4/view', { id }))
   const [error, setError] = useState('')
   const load = () => docsGet('c4/view', { id }).then(setV, () => setV({ elements: [] }))
   useEffect(() => { load() }, [id])

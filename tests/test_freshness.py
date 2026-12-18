@@ -199,3 +199,33 @@ def test_by_repo_counts_each_page_under_every_repo_it_cites(kit, fresh):
     page(kit, "flows/a.md", [f"api:{API}"])
     page(kit, "flows/b.md", ["api:x", "web:y"])
     assert fresh.by_repo() == {"api": {"fresh": 1, "suspect": 0, "stale": 1}, "web": {"fresh": 0, "suspect": 0, "stale": 1}}
+
+
+def test_a_cited_file_is_read_again_only_once_it_changes(kit, fresh, monkeypatch):
+    """Every screen of the app and the portal asks for the pages' states: ~1,100 citations read on each visit made
+    each of them wait most of a second."""
+    page(kit, "flows/a.md", [f"api:{API}#L3-L5"])
+    page(kit, "flows/b.md", [f"api:{API}#Api"])
+    page(kit, "flows/c.md", ["api:README.md"])
+    fresh.stamp_all()
+    read, real = [], fresh._lines
+    monkeypatch.setattr(fresh, "_lines", lambda repo, path: read.append(path) or real(repo, path))
+    first = fresh.states()
+    read.clear()
+    assert fresh.states() == first and not read
+    code(kit, ORIGINAL.replace("class Api {", "class Api implements Runnable {"))
+    after = fresh.states()
+    assert (after["flows/a.md"]["state"], after["flows/b.md"]["state"]) == ("suspect", "suspect")
+    assert after["flows/c.md"]["state"] == "fresh" and set(read) == {API}
+    (kit.ws / "api" / "README.md").unlink()
+    assert fresh.states()["flows/c.md"]["state"] == "stale"
+
+
+def test_a_new_stamp_is_judged_on_its_own(kit, fresh):
+    """The kept answer belongs to the citation and the stamp it was compared with: an `ack` is seen at once."""
+    page(kit, "flows/a.md", [f"api:{API}#L3-L5"])
+    fresh.stamp_all()
+    code(kit, ORIGINAL.replace("class Api {", "class Api implements Runnable {"))
+    assert fresh.status("flows/a.md")["state"] == "suspect"
+    fresh.ack(["flows/a.md"], by="ana")
+    assert fresh.status("flows/a.md")["state"] == "fresh"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getJSON } from './api.js'
+import { getJSON, peekJSON } from './api.js'
 import { t } from './i18n.js'
 import { Skeleton } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -22,7 +22,7 @@ function Model({ markdown, path }) {
 
 // Each repo's tables and collections, read from the code without AI (lib/schemas.py).
 export default function Data({ arg }) {
-  const [d, setD] = useState(null)
+  const [d, setD] = useState(() => peekJSON('schemas'))
   const [error, setError] = useState('')
   const load = () => getJSON('schemas').then((x) => { setD(x); setError('') }, (e) => setError(e.message))
   useEffect(() => { load() }, [])

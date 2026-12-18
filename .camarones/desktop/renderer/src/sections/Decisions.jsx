@@ -11,6 +11,7 @@ import { EvidenceView } from './adr/Evidence.jsx'
 import { EMPTY, NewFormView, check, toBody } from './adr/NewForm.jsx'
 import { LegacyView } from './adr/Read.jsx'
 import { Review, ReviewView } from './adr/Review.jsx'
+import { peek } from '../server.js'
 
 export { AdrListView, CandidatesView, EvidenceView, LegacyView, NewFormView, ReviewView }
 
@@ -21,9 +22,9 @@ const go = (hash) => { location.hash = hash }
 export default function Decisions({ srv }) {
   const hash = useHash()
   const r = route(hash)
-  const [list, setList] = useState(null)                // GET app/adr: {adrs, next}
+  const [list, setList] = useState(() => peek(srv, 'app/adr'))                // GET app/adr: {adrs, next}
   const [listError, setListError] = useState('')
-  const [cands, setCands] = useState(null)
+  const [cands, setCands] = useState(() => peek(srv, 'app/adr/candidates')?.candidates ?? null)
   const [candError, setCandError] = useState('')
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')

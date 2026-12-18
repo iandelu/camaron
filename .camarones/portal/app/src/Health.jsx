@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJSON } from './api.js'
+import { getJSON, peekJSON } from './api.js'
 import { t } from './i18n.js'
 import { Aviso, HealthBoard, Skeleton, uiText } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -12,7 +12,7 @@ const repoHref = (r) => `#/health/${encodeURIComponent(r)}`
 // How the project is, from the snapshot `camaron health` (or the app) last wrote; with an address argument
 // (#/health/<repo>) the page of that repo. Read-only: it never runs a check.
 export default function Health({ arg = '' }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => peekJSON('health'))
   const [error, setError] = useState('')
   const load = () => getJSON('health').then((x) => { setData(x); setError('') }, (e) => setError(e.message))
   useEffect(() => { load() }, [])

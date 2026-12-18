@@ -1,7 +1,7 @@
 // The portal server's API (lib/interfaces/http), relative so the app also works under a sub-path. Mutations need the
 // X-Camarones header, which a cross-site page cannot send. Work that starts a process is the desktop app's: the
 // server refuses it here (routes only the desktop app's token may call, declared in lib/interfaces/http).
-import { parseSSE } from '@camaron/ui'
+import { lastReads, parseSSE } from '@camaron/ui'
 
 // (Read once at import; without a page — the tests — it is the live server.)
 export const STATIC = typeof document !== 'undefined' && document.querySelector('meta[name="cam-mode"]')?.content === 'static'
@@ -19,10 +19,14 @@ function failed(path, res, data) {
   return Object.assign(new Error(data.error || `${path}: ${res.status}`), { status: res.status, data })
 }
 
+// What the last read of each address said (docsGet's too): a view shows it until the next read lands.
+export const last = lastReads()
+export const peekJSON = (path) => last.peek(path)
+
 export async function getJSON(path, { signal } = {}) {
   const res = await fetch(`api/${path}`, { headers: { Accept: 'application/json', ...token() }, signal })
   if (!res.ok) throw failed(path, res, await res.json().catch(() => ({})))
-  return res.json()
+  return last.keep(path, await res.json())
 }
 
 export async function postJSON(path, body, { signal } = {}) {
@@ -34,6 +38,7 @@ export async function postJSON(path, body, { signal } = {}) {
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw failed(path, res, data)
+  last.forget()
   return data
 }
 

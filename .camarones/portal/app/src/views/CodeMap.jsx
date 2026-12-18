@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Aviso, Button, Chip, EmptyState, Skeleton } from '@camaron/ui'
-import { docsGet } from '../docsApi.js'
+import { docsGet, peekDocs } from '../docsApi.js'
 import { codeCrumbs, codeRoute, codeView, fileIdByPath, graphModel, inSub, mixHex, nextSeg, searchFiles, singleFolder, subHref } from './code.js'
 import { core } from '../core.js'
 
@@ -201,7 +201,7 @@ function NoMap({ t }) {
 // graphify's own page for a repo (or all of them), with when it was built.
 function GraphifyPage({ repo }) {
   const t = core.t
-  const [v, setV] = useState(null)
+  const [v, setV] = useState(() => peekDocs('viewers'))
   useEffect(() => { docsGet('viewers').then(setV, () => setV({ graphs: {} })) }, [])
   if (!v) return <div className="page"><Skeleton lines={3} /></div>
   const names = Object.keys(v.graphs || {})

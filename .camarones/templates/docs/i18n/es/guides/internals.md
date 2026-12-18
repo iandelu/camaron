@@ -111,6 +111,10 @@ Con cualquiera de los dos tokens, el servidor rechaza peticiones cuyo `Host` no 
 puerto (sin *DNS rebinding*). La ventana de la app no puede salir de `/desktop/`: los enlaces al portal y a la web se
 abren en el navegador del sistema. Los tokens nunca llegan a los comandos que ejecuta el servidor.
 
+El servidor guarda lo que leyó del código (el análisis de los repos, las tablas, los bloques generados, si cada fichero
+citado sigue al día) y solo lo vuelve a leer cuando cambia un fichero, por su fecha y su tamaño. Una pantalla que abres
+otra vez, en la app o en el portal, enseña al momento su última respuesta y pide la actual por detrás.
+
 ## La CLI es la API
 
 Cada función es un comando `camaron`; el asistente, la app y la CI solo llaman a comandos.

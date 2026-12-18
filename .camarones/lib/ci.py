@@ -282,9 +282,10 @@ def last_pipeline(forge: str) -> dict | None:
     return {"status": row.get("status"), "title": row.get("ref"), "url": row.get("web_url"), "at": row.get("created_at")}
 
 
-def status(forge: str | None = None) -> dict:
+def status(forge: str | None = None, check: bool = True) -> dict:
     """What the CI tab shows: the pipelines `camaron ci` writes (installed, out of date against the definition), the
-    files service repos copy, the last check and freshness, and the last pipeline run."""
+    files service repos copy, the check and freshness, and the last pipeline run. `check=False` leaves the check out
+    (None): it reads every repo, so the view shows the rest first."""
     from .common import KIT, ROOT, out
     from .harness import freshness
     forge = forge or detect_forge()
@@ -307,12 +308,15 @@ def status(forge: str | None = None) -> dict:
     installed = {k: {"path": rel(p) if p.is_file() else None,
                      "outdated": p.is_file() and p.read_text(encoding="utf-8", errors="replace") != text}
                  for k, (p, text) in wanted.items()}
-    errors, warnings = services.current().doc_status.check()
+    found = None
+    if check:
+        errors, warnings = services.current().doc_status.check()
+        found = {"errors": len(errors), "warnings": len(warnings), "first": [str(e) for e in errors[:5]]}
     states = freshness.states()
     return {"forge": forge, "target": cfg["target"], "kitRef": cfg["kit_ref"], "installed": installed,
             "remote": out(["git", "remote", "get-url", "origin"], cwd=ROOT) or None,
             "snippets": {"repo": wanted["snippet"][1], "fresh": wanted["fresh"][1], "propose": proposal},
-            "check": {"errors": len(errors), "warnings": len(warnings), "first": [str(e) for e in errors[:5]]},
+            "check": found,
             "freshness": {s: sum(1 for v in states.values() if v["state"] == s) for s in ("fresh", "suspect", "stale")},
             "pipeline": last_pipeline(forge), "guide": "guides/self-hosted-runner.md"}
 

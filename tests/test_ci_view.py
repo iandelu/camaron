@@ -91,3 +91,11 @@ def test_the_portal_shows_and_writes_the_pipeline(kit, portal):
     code, s = call(f"{portal}/api/ci", {"forge": "gitlab"})
     assert code == 200 and s["forge"] == "gitlab" and s["installed"]["umbrella"]["path"] == ".gitlab-ci.yml"
     assert (kit.root / ".camarones" / "ci" / "docs-fresh.gitlab-ci.yml").is_file()
+
+
+def test_the_view_can_open_before_the_check_ends(kit, monkeypatch):
+    """The check reads every repo: the CI view shows the rest at once and asks for the check apart."""
+    from lib import ci
+    monkeypatch.setattr(ci.services.current().doc_status, "check", lambda *a, **k: pytest.fail("the check ran"))
+    s = ci.status("github", check=False)
+    assert s["check"] is None and s["installed"] and s["freshness"]

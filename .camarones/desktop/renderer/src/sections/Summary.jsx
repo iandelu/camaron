@@ -9,16 +9,17 @@ import { TerminalButton } from './TeamStrip.jsx'
 import { useTour } from '../Tour.jsx'
 import RepoCards from './RepoCards.jsx'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // The project's Summary: one next step (lib/plan.next_step, the wizard's own rule) with the one button that takes
 // it, and where the plan, the review and the jobs stand. It looks again when a job ends: the plan may have moved.
 // While the first run is unfinished (GET app/onboard/state), a notice leads back to the wizard; a failed read shows none.
 export default function Summary({ srv, jobs }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => peek(srv, 'app/summary', { lang: lang() }))
   const [error, setError] = useState('')
-  const [firstRun, setFirstRun] = useState(false)
-  const [catchUp, setCatchUp] = useState(null)
-  const [remote, setRemote] = useState('')
+  const [firstRun, setFirstRun] = useState(() => firstRunPending(peek(srv, 'app/onboard/state')))
+  const [catchUp, setCatchUp] = useState(() => peek(srv, 'sync')?.catch_up ?? null)
+  const [remote, setRemote] = useState(() => peek(srv, 'sync')?.remote || '')
   const [launch, setLaunch] = useState({ busy: false, note: '', error: '' })
   const a = useAgents(srv)
   const { running } = useStore(jobs)

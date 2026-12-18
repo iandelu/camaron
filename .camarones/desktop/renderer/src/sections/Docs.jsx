@@ -18,6 +18,7 @@ import { DocsIcon } from './DocsIcons.jsx'
 import { DocsMisses } from './DocsMisses.jsx'
 import Interviews from './Interviews.jsx'
 import TeamStrip from './TeamStrip.jsx'
+import { peek } from '../server.js'
 
 export { AnswerView } from './DocsChat.jsx'
 
@@ -124,7 +125,7 @@ export function WikiGrid({ srv, jobs, index, wikis: { rows, loading, failed, rel
 // closed). A failed re-read keeps the last good rows (wikisRead); `failed` brings the Retry. A run that ends, whoever started
 // it (the jobs store's `running`), reads them again, so its card and the header catch up.
 function useWikis(srv, jobs) {
-  const [state, setState] = useState({ rows: null, loading: true, failed: false })
+  const [state, setState] = useState(() => { const rows = peek(srv, 'wikis'); return { rows, loading: !rows, failed: false } })
   const alive = useRef(true)
   const reload = () => srv.get('wikis').then((rows) => { if (alive.current) setState((s) => wikisRead(s, { rows })) },
     () => { if (alive.current) setState((s) => wikisRead(s, { error: true })) })
@@ -146,7 +147,7 @@ function useWikis(srv, jobs) {
 // GET viewers, read once and again after the C4 build (`reload`); null until read and when the first read failed, so the header
 // says nothing of the C4 rather than a zero. A failed reload keeps the last answer (viewersRead).
 function useViewers(srv) {
-  const [viewers, setViewers] = useState(null)
+  const [viewers, setViewers] = useState(() => peek(srv, 'viewers'))
   const alive = useRef(true)
   const reload = () => readViewers(srv, () => alive.current, (got) => setViewers((prev) => viewersRead(prev, got)))
   useEffect(() => {

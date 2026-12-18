@@ -233,7 +233,8 @@ siguiente entrevista) o **Descartar**.
 
 **CI** (`#/ci`, en vivo): los ficheros de pipeline de `cam-docs` y si siguen igual que la definición del kit, lo que
 dice `check` ahora, el fragmento para cada repo de servicio con **Copiar**, y el último pipeline si `gh` o `glab` tienen
-sesión. Generar los ficheros es cosa de la app de escritorio.
+sesión. Generar los ficheros es cosa de la app de escritorio. En un proyecto grande `check` tarda la primera vez: aquí y
+en Revisión lo demás sale al momento y las comprobaciones se suman al acabar.
 
 <!-- portal:#/health -->
 

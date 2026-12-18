@@ -26,6 +26,10 @@ export function pager(order, path) {
   return i < 0 ? null : { prev: order[i - 1] || null, next: order[i + 1] || null }
 }
 
+// What the view keeps of a page read again behind it: nothing while it is being edited, so the editor saves over the
+// version it opened (its sha) and a change made meanwhile is still a conflict.
+export const landPage = (cur, got, editing) => (editing ? cur : got)
+
 export const newPagePath = (title) => 'guides/' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.md'
 
 // A save (`sha`) or a confirm (`body_sha`) the server refused because the page changed since it was read (409 with the

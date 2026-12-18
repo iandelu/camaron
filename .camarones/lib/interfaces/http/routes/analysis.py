@@ -155,7 +155,7 @@ def get_health(req: Request) -> Response:
 @route("GET", "/api/ci")
 def get_ci(req: Request) -> Response:
     from lib import ci
-    return json_response(ci.status())
+    return json_response(ci.status(check=req.query.get("check") != "0"))
 
 
 @route("POST", "/api/ci", access=Access.APP)

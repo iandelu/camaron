@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJSON } from './api.js'
+import { getJSON, peekJSON } from './api.js'
 import { t } from './i18n.js'
 import { LibrariesBoard, Skeleton } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -10,7 +10,7 @@ import { repoFilter } from './libs.js'
 export const LibsView = ({ inv, arg = '' }) => <LibrariesBoard inv={inv} repo={repoFilter(arg, inv.libraries)} />
 
 export default function Libs({ arg = '' }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => peekJSON('inventory'))
   const [error, setError] = useState('')
   const load = () => getJSON('inventory').then((x) => { setData(x); setError('') }, (e) => setError(e.message))
   useEffect(() => { load() }, [])

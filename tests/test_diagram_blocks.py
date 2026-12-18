@@ -763,6 +763,27 @@ def test_blocks_are_scanned_once_within_the_ttl(dg, monkeypatch):
         stop()
 
 
+def test_a_slow_scan_never_holds_the_page(dg, monkeypatch):
+    """The project's home has a `repos` block: the first scan of a big project takes half a minute, the page none of it."""
+    import threading
+    import time
+    routes = importlib.import_module("lib.interfaces.http.routes.docs")
+    dg.put("api", "src/main/java/demo/OrderStatus.java", ORDER)
+    doc, stop = api_doc_page(dg, "states.md", states_page(dg))
+    go, calls, real = threading.Event(), [], routes._compute_blocks
+    monkeypatch.setattr(routes, "BLOCKS_WAIT", 0.05)
+    monkeypatch.setattr(routes, "_compute_blocks", lambda text: calls.append(1) or (go.wait(20), real(text))[1])
+    try:
+        assert doc()["blocks"] == [] and doc()["blocks"] == [] and calls == [1]       # the second read waits on the same scan
+        go.set()
+        until = time.monotonic() + 20
+        while not (got := doc()["blocks"]) and time.monotonic() < until:
+            time.sleep(0.02)
+        assert [b["state"] for b in got] == ["current"] and calls == [1]
+    finally:
+        go.set(), stop()
+
+
 def test_a_confirmed_block_without_its_repo_on_disk_stays_confirmed(dg):
     page = dg.gb.block("states", "ghost", "x", id="OrderStatus", confirmed="abc123", by="ana")
     doc, stop = api_doc_page(dg, "states.md", f"# States\n\n{page}\n")

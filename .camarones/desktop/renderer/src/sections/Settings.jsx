@@ -8,6 +8,7 @@ import Commands from './Commands.jsx'
 import { GuideCard, Kit, Repos, SessionSettings, Setup, Tokens, Uninstall } from './Machine.jsx'
 import { Plugins, Skills, Trust } from './SettingsTeam.jsx'
 import { t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // This machine and the team's config as tabs: General (guide, setup, sessions, repos), Tokens (the OS keychain), Skills,
 // Plugins, Trust (what arrived with the team's repo and awaits approval; its count rides on the tab) and Kit.
@@ -39,7 +40,7 @@ export function SettingsView({ view, m, error = '', pending = 0, fill, srv, jobs
 }
 
 export default function Settings({ srv, jobs, app }) {
-  const [m, setM] = useState(null)
+  const [m, setM] = useState(() => peek(srv, 'app/machine'))
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0)
   const hash = useHash()

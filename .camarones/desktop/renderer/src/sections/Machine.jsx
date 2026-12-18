@@ -6,6 +6,7 @@ import { useCmd } from '../hooks.js'
 import { JobOutput } from '../parts.jsx'
 import { t } from '../i18n.js'
 import { useTour } from '../Tour.jsx'
+import { peek } from '../server.js'
 
 export function GuideCard() {
   const tour = useTour()
@@ -52,6 +53,7 @@ export function SessionSettings({ srv, jobs, m, reload }) {
   const c = useCmd(srv, jobs)
   const s = m.settings
   const [codex, setCodex] = useState(s.codex_model || '')
+  useEffect(() => { setCodex(s.codex_model || '') }, [s.codex_model])
   const listed = (m.codex_models || []).some((x) => x.slug === s.codex_model)
   const [other, setOther] = useState(!listed && !!m.codex_models?.length)
   const set = async (key, value) => { await c.run('config', { action: 'set', key, value }); reload() }
@@ -88,7 +90,7 @@ export function SessionSettings({ srv, jobs, m, reload }) {
 // GitLab / GitHub / SonarQube tokens in the OS keychain: they reach the server in a request body only (never a command line)
 // and never come back. `host` fills the form in (the first-run wizard, for a repo that failed to clone).
 export function Tokens({ srv, host = '', kind = '' }) {
-  const [d, setD] = useState(null)
+  const [d, setD] = useState(() => peek(srv, 'app/creds'))
   const [form, setForm] = useState({ host, kind: kind || (/github/i.test(host) ? 'github' : 'gitlab'), token: '' })
   const [note, setNote] = useState({ ok: '', error: '' })
   const [busy, setBusy] = useState(false)

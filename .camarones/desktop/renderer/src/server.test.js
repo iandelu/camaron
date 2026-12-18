@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { server } from './server.js'
+import { peek, server } from './server.js'
 
 const fake = (status, body) => {
   const calls = []
@@ -110,4 +110,34 @@ test('the consumer gets each event alone', async () => {
   const calls = []
   await server('t', fetcher).stream('runs/r-1/events', (...args) => calls.push(args))
   expect(calls).toEqual([[{ type: 'log' }], [{ type: 'usage' }]])
+})
+
+// A screen opened again shows its last answer at once and asks again behind it (peek), instead of starting blank.
+test('a read can be looked at again without asking, each query on its own', async () => {
+  let n = 0
+  const srv = server('t', async () => ({ ok: true, status: 200, json: async () => ({ n: ++n }) }))
+  expect(peek(srv, 'pipeline', { lang: 'es' })).toBeNull()
+  await srv.get('pipeline', { lang: 'es' })
+  expect(peek(srv, 'pipeline', { lang: 'es' })).toEqual({ n: 1 })
+  expect(peek(srv, 'pipeline', { lang: 'en' })).toBeNull()
+  await srv.get('pipeline', { lang: 'es' })
+  expect(peek(srv, 'pipeline', { lang: 'es' })).toEqual({ n: 2 })
+  expect(n).toBe(2)                                     // it never saves a request: what is on screen is always asked again
+})
+
+test('a refused read keeps the last good answer, and a write is never kept', async () => {
+  let status = 200
+  const srv = server('t', async () => ({ ok: status < 400, status, json: async () => ({ status }) }))
+  expect([peek(srv, 'health'), peek(srv, 'kanban/move')]).toEqual([null, null])
+  await srv.get('health')
+  status = 500
+  await srv.get('health').catch(() => {})
+  expect(peek(srv, 'health')).toEqual({ status: 200 })
+  status = 200
+  await srv.post('kanban/move', {})
+  expect(peek(srv, 'kanban/move')).toBeNull()
+})
+
+test('a server without memory (a test double) has nothing to look at', () => {
+  expect(peek({ get: () => {} }, 'health')).toBeNull()
 })

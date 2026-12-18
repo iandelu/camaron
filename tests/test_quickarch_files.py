@@ -71,3 +71,27 @@ def test_it_stops_at_the_file_cap(kit, tmp_path, monkeypatch):
     repo = _tree(tmp_path / "repo", {f"a/{i}.py": "x" for i in range(5)} | {f"b/{i}.py": "x" for i in range(5)})
     monkeypatch.setattr(quickarch, "MAX_FILES", 3)
     assert len(list(quickarch.files(repo))) == 3
+
+
+def test_a_build_cache_never_crowds_out_the_source(kit, tmp_path, monkeypatch):
+    """An Angular repo's `.angular` sorts before `apps` and held 3,983 of the 4,000 files read: its own code was never
+    looked at."""
+    from lib import quickarch
+    repo = _tree(tmp_path / "repo", {f".angular/cache/{i}.js": "x" for i in range(5)} | {".nx/cache/run.json": "x"}
+                 | {"apps/shell/main.ts": "x"})
+    monkeypatch.setattr(quickarch, "MAX_FILES", 3)
+    assert _rel(repo, quickarch.files(repo)) == ["apps/shell/main.ts"]
+
+
+def test_the_signature_follows_what_a_scan_reads_and_not_the_logs(kit, tmp_path):
+    from lib import quickarch
+    repo = _tree(tmp_path / "repo", {"src/App.java": "x", "db/V1__a.sql": "x", "node_modules/a.js": "x", "app.log": "x"})
+    first = quickarch.signature(repo)
+    assert quickarch.signature(repo) == first
+    _tree(repo, {"node_modules/b.js": "x", "app.log": "a line more"})
+    assert quickarch.signature(repo) == first
+    _tree(repo, {"db/V1__a.sql": "xx"})
+    assert quickarch.signature(repo) != first
+    _tree(repo, {"db/V1__a.sql": "x"})
+    (repo / "db" / "V2__b.sql").write_text("x", encoding="utf-8")
+    assert len(quickarch.signature(repo)) == len(first) + 1

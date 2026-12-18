@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getJSON } from './api.js'
+import { useState } from 'react'
+import { useChecked } from './useChecked.js'
 import { t } from './i18n.js'
 import { Skeleton } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -18,11 +18,8 @@ function Copy({ text }) {
 
 // The docs repo's pipeline and the checks for each service repo, generated from one definition (lib/ci.py).
 export default function Ci() {
-  const [s, setS] = useState(null)
-  const [error, setError] = useState('')
-  const load = () => getJSON('ci').then((x) => { setS(x); setError('') }, (e) => setError(e.message))
-  useEffect(() => { load() }, [])
-  if (!s) return <section className="view"><h1>{t('ciTitle')}</h1>{error ? <Failed title={t('ciFailed')} detail={error} onRetry={() => { setError(''); load() }} /> : <Skeleton lines={4} />}</section>
+  const { s, error, load } = useChecked('ci')
+  if (!s) return <section className="view"><h1>{t('ciTitle')}</h1>{error ? <Failed title={t('ciFailed')} detail={error} onRetry={load} /> : <Skeleton lines={4} />}</section>
   const p = pipelineState(s.pipeline)
   return (
     <section className="view ci">
@@ -46,13 +43,15 @@ export default function Ci() {
 
       <h2>{t('ciChecks')}</h2>
       <p>
-        <span className={`pill ${s.check.errors ? 'bad' : 'ok'}`}>{t('ciErrors').replace('{n}', s.check.errors)}</span>{' '}
-        <span className="pill">{t('ciWarnings').replace('{n}', s.check.warnings)}</span>{' '}
+        {s.check ? <>
+          <span className={`pill ${s.check.errors ? 'bad' : 'ok'}`}>{t('ciErrors').replace('{n}', s.check.errors)}</span>{' '}
+          <span className="pill">{t('ciWarnings').replace('{n}', s.check.warnings)}</span>{' '}
+        </> : error ? null : <span className="muted small" role="status">{t('checking')} </span>}
         <span className={`pill ${s.freshness.suspect + s.freshness.stale ? 'warn' : ''}`}>
           {t('ciOutOfDate').replace('{n}', s.freshness.suspect + s.freshness.stale)}</span>{' '}
         <a className="more" href="#/review">{t('ciReview')} →</a>
       </p>
-      {s.check.first.length ? <ul className="plain small">{s.check.first.map((e) => <li key={e}><code>{e}</code></li>)}</ul> : null}
+      {s.check?.first.length ? <ul className="plain small">{s.check.first.map((e) => <li key={e}><code>{e}</code></li>)}</ul> : null}
 
       <h2>{t('ciRepos')}</h2>
       <p className="muted small">{t('ciReposLead')}</p>

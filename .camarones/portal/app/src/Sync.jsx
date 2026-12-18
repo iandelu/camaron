@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJSON, postJSON } from './api.js'
+import { getJSON, peekJSON, postJSON } from './api.js'
 import { t } from './i18n.js'
 import { Skeleton, fetchSay, lastSync, pullOk, pullSay, pushOk, pushSay, shareOk, shareSay, syncPrimary } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -12,7 +12,7 @@ const when = (iso) => { try { return new Date(iso).toLocaleString(document.docum
 export const busyLabel = (action) => t({ pull: 'syPulling', push: 'syPushing', share: 'syWorking' }[action])
 
 export default function Sync() {
-  const [s, setS] = useState(null)
+  const [s, setS] = useState(() => peekJSON('sync'))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [result, setResult] = useState(null)

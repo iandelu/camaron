@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Aviso, Button, Chip, EmptyState, Skeleton, TrustPill } from '@camaron/ui'
 import { postJSON } from '../api.js'
-import { docsGet } from '../docsApi.js'
+import { docsGet, peekDocs } from '../docsApi.js'
+import { useChecked } from '../useChecked.js'
 import { t as tr } from '../i18n.js'
 import { changedRepos, FILTERS, filterQueue, queueCounts } from './review.js'
 import { pageConflict } from './docpage.js'
@@ -12,19 +13,17 @@ import { core } from '../core.js'
 export default function Review() {
   const t = core.t
   const live = core.mode() !== 'static'
-  const [s, setS] = useState(null)
-  const [requests, setRequests] = useState([])
+  const { s, error: unread, load: loadStatus } = useChecked('status')
+  const [requests, setRequests] = useState(() => (live && peekDocs('reviews')) || [])
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [picked, setPicked] = useState(() => new Set())
   const [focus, setFocus] = useState(0)
   const [by, setBy] = useState(core.tree().reviewer || '')
   const [busy, setBusy] = useState(false)
-  const load = () => {
-    docsGet('status').then(setS, (e) => setError(e.message))
-    if (live) docsGet('reviews').then(setRequests, () => setRequests([]))
-  }
-  useEffect(load, [])
+  const loadRequests = () => { if (live) docsGet('reviews').then(setRequests, () => setRequests([])) }
+  const load = () => { loadStatus(); loadRequests() }
+  useEffect(loadRequests, [])
 
   const rows = s ? filterQueue(s.queue, filter) : []
   const at = Math.min(focus, Math.max(rows.length - 1, 0))
@@ -46,10 +45,9 @@ export default function Review() {
     setError('')
     const lang = core.lang()
     try {
-      for (const path of picked) {
+      for (const { path, body_sha } of s.queue.filter((r) => picked.has(r.path))) {      // one that left the queue meanwhile is skipped
         // the queue's body is the English page's: a confirmation in another language is its translation's, unchecked
-        const body_sha = lang ? undefined : s.queue.find((r) => r.path === path)?.body_sha
-        await postJSON('confirm', { path, lang, by, body_sha })
+        await postJSON('confirm', { path, lang, by, body_sha: lang ? undefined : body_sha })
       }
       core.toast(t('confirmedToast'))
       setPicked(new Set())
@@ -61,7 +59,8 @@ export default function Review() {
     } finally { setBusy(false) }
   }
 
-  if (error && !s) return <div className="page"><Aviso tone="error" title={tr('review.loadFailed')} detail={error} /></div>
+  const failed = unread && <Aviso tone="error" title={tr('review.loadFailed')} detail={unread} />
+  if (unread && !s) return <div className="page">{failed}</div>
   if (!s) return <div className="page"><Skeleton lines={5} /></div>
   const counts = queueCounts(s.queue)
   const shownPicked = rows.filter((r) => picked.has(r.path))
@@ -77,6 +76,7 @@ export default function Review() {
           ))}
         </div>
       )}
+      {failed}
       {error && <Aviso tone="error" title={tr('review.failed')} detail={error} />}
       {!s.queue.length && <EmptyState title={t('allConfirmed')} action={<Button href="#/docs">{t('docs')}</Button>} />}
       {rows.length > 0 && (
@@ -109,6 +109,7 @@ export default function Review() {
         </div>
       )}
       {live && requests.length > 0 && <Requests requests={requests} by={by} t={t} onDone={load} />}
+      {!s.check && !unread && live && <p className="muted small" role="status">{tr('checking')}</p>}
       <More s={s} t={t} />
     </div>
   )
@@ -116,10 +117,14 @@ export default function Review() {
 
 // Where the focused page comes from: its sources (x-sources), so a person can check it against the code.
 function Preview({ path, t }) {
-  const [doc, setDoc] = useState(null)
+  const last = () => (path ? peekDocs('doc', { path }) : null)
+  const [doc, setDoc] = useState(last)
   useEffect(() => {
-    setDoc(null)
-    if (path) docsGet('doc', { path }).then(setDoc, () => setDoc({ sources: [] }))
+    setDoc(last())
+    if (!path) return undefined
+    let live = true                                       // moving down the list: a slow page never lands on the next one
+    docsGet('doc', { path }).then((d) => live && setDoc(d), () => live && setDoc({ sources: [] }))
+    return () => { live = false }
   }, [path])
   return (
     <aside className="cu-card rv-preview" aria-live="polite">

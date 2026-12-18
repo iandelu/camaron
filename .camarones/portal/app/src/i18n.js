@@ -92,7 +92,7 @@ export const S = {
     ciFiles: 'Pipeline files', 'ciFile.umbrella': 'Docs repo pipeline', 'ciFile.snippet': 'Service repo job (wiki refresh)',
     'ciFile.fresh': 'Service repo pull request check (no AI)', 'ciFile.propose': 'Service repo docs proposal (AI, your runners)',
     'ciState.missing': 'not generated', 'ciState.outdated': 'differs from the definition', 'ciState.current': 'up to date',
-    ciChecks: 'Checks now', ciErrors: '{n} check errors', ciWarnings: '{n} warnings',
+    checking: 'Checking the docs against the code…', ciChecks: 'Checks now', ciErrors: '{n} check errors', ciWarnings: '{n} warnings',
     ciOutOfDate: '{n} pages out of date', ciReview: 'Review', ciRepos: 'For each service repo',
     ciReposLead: 'Copy these into each service repo (or include them from cam-docs). The pull request check comments which docs '
       + 'the change touches and never blocks the merge.', copy: 'Copy', copied: 'Copied', ciGuide: 'Guide: run the AI job on your own runner',
@@ -251,7 +251,7 @@ export const S = {
     ciFiles: 'Ficheros de pipeline', 'ciFile.umbrella': 'Pipeline del repo de documentación', 'ciFile.snippet': 'Job del repo de servicio (refresco de la wiki)',
     'ciFile.fresh': 'Comprobación de pull requests del repo de servicio (sin IA)', 'ciFile.propose': 'Propuesta de docs del repo de servicio (IA, tus runners)',
     'ciState.missing': 'sin generar', 'ciState.outdated': 'distinto de la definición', 'ciState.current': 'al día',
-    ciChecks: 'Comprobaciones ahora', ciErrors: '{n} errores de check', ciWarnings: '{n} avisos',
+    checking: 'Comprobando la documentación con el código…', ciChecks: 'Comprobaciones ahora', ciErrors: '{n} errores de check', ciWarnings: '{n} avisos',
     ciOutOfDate: '{n} páginas desactualizadas', ciReview: 'Revisión', ciRepos: 'Para cada repo de servicio',
     ciReposLead: 'Copia esto en cada repo de servicio (o inclúyelo desde cam-docs). La comprobación de pull requests comenta qué '
       + 'documentación toca el cambio y nunca bloquea el merge.', copy: 'Copiar', copied: 'Copiado', ciGuide: 'Guía: el job de IA en tu propio runner',

@@ -1,0 +1,1 @@
+import{N as e,n as t,w as n,x as r}from"./i18n-edlrKnDV.js";var i=e();function a({title:e,detail:a,onRetry:o}){return(0,i.jsx)(r,{tone:`error`,title:e,detail:a,action:o?(0,i.jsx)(n,{size:`sm`,onClick:o,children:t(`retry`)}):null})}export{a as t};

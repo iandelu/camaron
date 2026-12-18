@@ -4,6 +4,7 @@ import { useCmd, useHash } from '../hooks.js'
 import { repoHref, repoOf, withRepo } from '../nav.js'
 import { estimate, filterSonar, reposError, sonarRows, sourceCounts } from '../sonar.js'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 const COLS = ['sq.repo', 'sq.source', 'sq.gate', 'sq.coverage', 'sq.bugs', 'sq.vulns', 'sq.debt', 'sq.action']
 
@@ -94,7 +95,7 @@ function Estimate({ snapshot, row }) {
 
 export default function SonarView({ srv, jobs }) {
   const hash = useHash()
-  const [snap, setSnap] = useState(undefined)
+  const [snap, setSnap] = useState(() => peek(srv, 'health')?.snapshot)
   const [repo, setRepo] = useState(repoOf(hash))
   const [source, setSource] = useState('')
   const [open, setOpen] = useState('')

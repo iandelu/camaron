@@ -12,7 +12,7 @@ a quoted name (`by="Ana López"`; an unquoted name runs up to the next `name=`).
 of `block()`. The portal reads markers the same way (portal/app/src/content/generated.js)."""
 from __future__ import annotations
 
-import hashlib, re
+import hashlib, json, re, threading
 from pathlib import Path
 
 import yaml
@@ -326,6 +326,7 @@ class Scanner:
         self.cache: dict[tuple, tuple[str, list[str]] | None] = {}
         self.failed: set[tuple] = set()                                    # diagrams whose drawing raised: no judgement
         self.memo: dict = {}
+        self._lock = threading.RLock()                                     # one drawing at a time: requests share it
 
     def present(self, repo: str) -> bool:
         """Whether this machine can judge `repo`'s blocks: its folder is here (for `_system`, every repo's folder)."""
@@ -338,14 +339,39 @@ class Scanner:
             return None
         key = (kind, repo, id)
         if key not in self.cache:
-            try:
-                self.cache[key] = render(kind, repo, None if repo == SYSTEM else repo_dir(repo), id, memo=self.memo)
-            except Exception:
-                if kind not in DIAGRAM_KINDS + PAGE_KINDS:
-                    raise
-                self.cache[key] = None                                     # a drawing bug never stops sync or check
-                self.failed.add(key)
+            with self._lock:
+                if key not in self.cache:
+                    self._draw(key)
         return self.cache[key]
+
+    def _draw(self, key: tuple) -> None:
+        kind, repo, id = key
+        try:
+            self.cache[key] = render(kind, repo, None if repo == SYSTEM else repo_dir(repo), id, memo=self.memo)
+        except Exception:
+            if kind not in DIAGRAM_KINDS + PAGE_KINDS:
+                raise
+            self.failed.add(key)
+            self.cache[key] = None                                         # a drawing bug never stops sync or check
+
+
+_shared: tuple[tuple, Scanner] | None = None
+_SHARED_LOCK = threading.Lock()
+
+
+def scanner() -> Scanner:
+    """The Scanner for who only reads the blocks (a check, a page's badges): the same one while the code, the workspace
+    and the library inventory they are drawn from stay as they are, so the project's server draws them once and not on
+    every page someone opens. One with a drawing that failed is not kept."""
+    global _shared
+    from . import pages
+    ws = services.current().workspace.workspace()
+    key = (json.dumps(ws, sort_keys=True, default=str), pages.inventory_version(),
+           tuple(quickarch.signature(repo_dir(r["name"])) for r in ws["repos"]))
+    with _SHARED_LOCK:
+        if _shared is None or _shared[0] != key or _shared[1].failed:
+            _shared = key, Scanner()
+        return _shared[1]
 
 
 def states(text: str, scan: Scanner):
@@ -461,7 +487,7 @@ def write_reference(log=lambda _: None) -> list[str]:
 
 
 def check(rows: list[dict], strict: bool = False) -> tuple[list[str], list[str]]:
-    scan, issues = Scanner(), []
+    scan, issues = scanner(), []
     for r in rows:
         if r.get("space", "docs") != "docs" or r.get("owner") == "human":
             continue

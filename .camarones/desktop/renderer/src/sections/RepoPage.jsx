@@ -9,6 +9,7 @@ import { Failed } from '../parts.jsx'
 import { ROLES, activityBars, docsParts, libsRows, sonarTile, tileLinks, workParts } from '../repo.js'
 import { StatusChip, chipOf } from './adr/Read.jsx'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // A repo's page (#/flow/repo/<name>): GET app/repo as a bento of tiles, every figure read without AI. Each tile that has
 // a window links to it filtered to the repo; what lives in the portal opens in the browser (onPortal).
@@ -281,7 +282,7 @@ export function RepoBento({ data, now, onPortal }) {
 
 // name null: the address names no plain repo, so nothing is asked. A 404 is a repo the project does not have.
 export default function RepoPage({ srv, app, name }) {
-  const [got, setGot] = useState({})
+  const [got, setGot] = useState(() => ({ data: name ? peek(srv, 'app/repo', { name }) : null }))
   const load = () => srv.get('app/repo', { name }).then((data) => setGot({ data }),
     (e) => setGot(e.status === 404 ? { missing: true } : { error: e.message }))
   useEffect(() => { if (name) load() }, [name])

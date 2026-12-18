@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Skeleton } from '@camaron/ui'
-import { getJSON, postJSON } from './api.js'
+import { getJSON, peekJSON, postJSON } from './api.js'
 import { core } from './core.js'
 import Failed from './Failed.jsx'
 import { aiGate, analyzeBody, draftKey, dropDraft, initialDraft, loadDraft, mergeDocSources, nextStep, planAnalyze, primaryLabel, saveBlock,
@@ -25,8 +25,8 @@ const fresh = (item) => ({ ...initialDraft(item), removed: [], groups: {}, saved
   titleAuto: !item?.id, step: item?.id ? 3 : 1 })
 
 export default function Stories() {
-  const [meta, setMeta] = useState(null)            // GET /api/stories
-  const [epics, setEpics] = useState([])
+  const [meta, setMeta] = useState(() => peekJSON('stories'))   // GET /api/stories
+  const [epics, setEpics] = useState(() => peekJSON('kanban')?.epics || [])
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)    // the story open on the right; null = a new one
   const [item, setItem] = useState(null)            // GET /api/stories/item of the open story

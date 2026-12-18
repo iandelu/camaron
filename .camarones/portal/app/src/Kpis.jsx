@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getJSON, postJSON } from './api.js'
+import { getJSON, peekJSON, postJSON } from './api.js'
 import { t } from './i18n.js'
 import { Aviso, PlanCost, Skeleton, uiText } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -10,9 +10,9 @@ const link = (path) => core.hrefFor(path)
 
 // Is the documentation working? The same numbers as `camaron kpis` and `camaron stats`, plus what nobody found.
 export default function Kpis() {
-  const [d, setD] = useState(null)
+  const [d, setD] = useState(() => peekJSON('kpis'))
   const [error, setError] = useState('')
-  const [bill, setBill] = useState(null)
+  const [bill, setBill] = useState(() => peekJSON('plan/cost'))
   const [billError, setBillError] = useState('')
   const load = () => getJSON('kpis').then((x) => { setD(x); setError('') }, (e) => setError(e.message))
   useEffect(() => {

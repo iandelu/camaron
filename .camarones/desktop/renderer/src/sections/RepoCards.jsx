@@ -5,6 +5,7 @@ import { Icon } from '../icons.jsx'
 import { repoCard } from '../repo.js'
 import { Failed } from '../parts.jsx'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // The repos under the Summary's stats: GET app/repos as cards, each opening that repo's page. It reads again when a job
 // ends, as the Summary does.
@@ -48,7 +49,7 @@ export function RepoCardsView({ data, now = Date.now() }) {
 }
 
 export default function RepoCards({ srv, jobs }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => peek(srv, 'app/repos'))
   const [error, setError] = useState('')
   const { running } = useStore(jobs)
   const load = () => srv.get('app/repos').then((d) => { setData(d); setError('') }, (e) => setError(e.message))
