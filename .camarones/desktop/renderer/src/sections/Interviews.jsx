@@ -3,6 +3,7 @@ import { Button, Card, Skeleton } from '@camaron/ui'
 import { useAgents, useCmd } from '../hooks.js'
 import { AgentPicker, Failed, JobOutput, ModeChoice, Page, UnitRow } from '../parts.jsx'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // The interviews by task: how they run (the team questionnaire or live with an agent, asked first while nobody chose
 // it: the agent refuses an interview until then); with the questionnaire, its
@@ -11,16 +12,16 @@ import { lang, t } from '../i18n.js'
 const UNITS = ['questionnaire', 'answers', 'interview-context', 'interview-language', 'interview-history']
 
 export default function Interviews({ srv, jobs, app }) {
-  const [d, setD] = useState(null)
-  const [units, setUnits] = useState([])
-  const [all, setAll] = useState([])
+  const [d, setD] = useState(() => peek(srv, 'interview'))
+  const [all, setAll] = useState(() => peek(srv, 'pipeline', { lang: lang() })?.units || [])
+  const units = all.filter((u) => UNITS.includes(u.id))
   const [error, setError] = useState('')
-  const [root, setRoot] = useState('')
+  const [root, setRoot] = useState(() => peek(srv, 'app/info')?.root || '')
   const a = useAgents(srv)
   const c = useCmd(srv, jobs)
   const load = () => {
     srv.get('interview').then((x) => { setD(x); setError('') }, (e) => setError(e.message))
-    srv.get('pipeline', { lang: lang() }).then((p) => { setAll(p.units); setUnits(p.units.filter((u) => UNITS.includes(u.id))) }, () => {})
+    srv.get('pipeline', { lang: lang() }).then((p) => setAll(p.units), () => {})
   }
   useEffect(() => { load(); srv.get('app/info').then((i) => setRoot(i.root), () => {}) }, [])
   const step = async (cmd, args) => { const end = await c.run(cmd, args); load(); return end }

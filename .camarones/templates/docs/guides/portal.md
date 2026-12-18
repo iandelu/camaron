@@ -218,7 +218,8 @@ and the **Questions nobody found** — each one **Add to open questions** (for t
 
 **CI** (`#/ci`, live): the pipeline files in `cam-docs` and whether they still match the kit's definition, what
 `check` says now, the snippet for each service repo with **Copy**, and the last pipeline when `gh` or `glab` is signed
-in. Generating the files is the desktop app's.
+in. Generating the files is the desktop app's. On a big project `check` takes a while the first time: here and in
+Review the rest shows at once and the checks join it when they end.
 
 <!-- portal:#/health -->
 

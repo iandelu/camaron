@@ -110,6 +110,10 @@ With either token set, the server refuses requests whose `Host` is not `localhos
 rebinding). The app's window cannot navigate away from `/desktop/`: links to the portal and the web open in the system
 browser. Tokens are never passed to the commands the server runs.
 
+The server keeps what it read from the code (the repos' scan, the tables, the generated blocks, how fresh each cited
+file is) and reads it again only once a file changes, which it tells by date and size. A screen you open again, in the
+app or the portal, shows its last answer at once and asks for the current one behind it.
+
 ## The CLI is the API
 
 Every feature is a `camaron` command; the wizard, the app and CI only call commands.

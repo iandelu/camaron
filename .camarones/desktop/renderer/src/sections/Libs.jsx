@@ -6,6 +6,7 @@ import { useCmd } from '../hooks.js'
 import { Failed, JobOutput } from '../parts.jsx'
 import { inventoryArgs, lookupProgress, scanProgress } from '../quality.js'
 import { t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // Libraries, a view of Quality (the page and its tabs are Quality's): the shared board (@camaron/ui LibrariesBoard, the same screen as the portal's) with the app's commands:
 // a vulnerability scan, a lookup of newer versions (`inventory --latest`), a reread, and `bump` on a new branch of a
@@ -17,7 +18,7 @@ const modeOf = (args) => (args.cves ? 'cves' : args.latest ? 'latest' : 'read')
 
 export default function Libs({ srv, jobs, repo = '', initial = null }) {
   const c = useCmd(srv, jobs)
-  const [inv, setInv] = useState(initial)
+  const [inv, setInv] = useState(() => initial ?? peek(srv, 'inventory'))
   const [error, setError] = useState('')
   const [mode, setMode] = useState('cves')
   const [closed, setClosed] = useState(false)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { follow } from './cmd.js'
+import { peek } from './server.js'
 import { currentTheme } from './theme.js'
 
 // The address after the #, as state: the app routes by it.
@@ -30,13 +31,15 @@ export const useStore = (store) => useSyncExternalStore(store.subscribe, store.g
 
 // The agent CLIs installed on this machine (GET app/agents) and the one picked: the last one used, by default.
 export function useAgents(srv) {
-  const [agents, setAgents] = useState(null)
-  const [agent, setAgent] = useState('')
+  const pick = (a) => (a?.agents.some((x) => x.id === a.last) ? a.last : a?.agents[0]?.id || '')
+  const [seen] = useState(() => peek(srv, 'app/agents'))
+  const [agents, setAgents] = useState(seen?.agents ?? null)
+  const [agent, setAgent] = useState(pick(seen))
   useEffect(() => {
     srv.get('app/agents').then((a) => {
       setAgents(a.agents)
-      setAgent(a.agents.some((x) => x.id === a.last) ? a.last : a.agents[0]?.id || '')
-    }, () => setAgents([]))
+      setAgent((cur) => (cur === pick(seen) ? pick(a) : cur))        // one picked meanwhile stays
+    }, () => setAgents((cur) => cur ?? []))
   }, [])
   const label = (id) => agents?.find((a) => a.id === id)?.label || id
   return { agents, agent, setAgent, label }
@@ -44,8 +47,8 @@ export function useAgents(srv) {
 
 // A job of the server started by `start` (a POST that answers with the job), followed to its end: run() resolves to
 // the finished job (status, rc, result, stopped, lines), so a panel can read a --json result or chain the next step. The
-// window's jobs store looks at once, so the panel below shows it.
-export function useJob(srv, jobs, start) {
+// window's jobs store looks at once, so the panel below shows it. `known` is the result to show while it runs.
+export function useJob(srv, jobs, start, known = () => undefined) {
   const [job, setJob] = useState(null)              // {status, lines[], rc, result, stopped}
   const [error, setError] = useState('')
   const alive = useRef(true)
@@ -55,7 +58,7 @@ export function useJob(srv, jobs, start) {
   }, [])
   async function run(...args) {
     setError('')
-    setJob({ status: 'running', lines: [] })
+    setJob({ status: 'running', lines: [], result: known(...args) })
     const lines = []
     try {
       const started = await start(...args)
@@ -75,9 +78,19 @@ export function useJob(srv, jobs, start) {
   return { job, error, run, stop, running: job?.status === 'running' }
 }
 
-// A catalog command (POST app/cmd, lib/appapi.py); a quiet one (a panel's background read) stays out of the jobs panel.
-export const useCmd = (srv, jobs, { quiet = false } = {}) =>
-  useJob(srv, jobs, (cmd, args = {}, confirmed = false) => srv.post('app/cmd', { cmd, args, confirmed, quiet }))
+// A catalog command (POST app/cmd, lib/appapi.py); a quiet one (a panel's background read) stays out of the jobs panel,
+// and one that answers in --json shows its last result while it reads again: each is a process of its own.
+export function useCmd(srv, jobs, { quiet = false } = {}) {
+  const key = (cmd, args) => (quiet && args?.json ? `cmd ${cmd} ${JSON.stringify(args)}` : null)
+  const c = useJob(srv, jobs, (cmd, args = {}, confirmed = false) => srv.post('app/cmd', { cmd, args, confirmed, quiet }),
+    (cmd, args) => (key(cmd, args) && srv.last?.peek(key(cmd, args))) || undefined)
+  const run = async (cmd, args, confirmed) => {
+    const end = await c.run(cmd, args, confirmed)
+    if (end?.status === 'done' && end.result && key(cmd, args)) srv.last?.keep(key(cmd, args), end.result)
+    return end
+  }
+  return { ...c, run }
+}
 
 // A Kit dev task (POST app/kitdev, lib/kitdev.py): the bench of a checkout of the kit.
 export const useKit = (srv, jobs) => useJob(srv, jobs, (task, body = {}) => srv.post('app/kitdev', { task, ...body }))

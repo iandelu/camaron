@@ -8,6 +8,7 @@ import { openPortal } from '../docs.js'
 import { useHash } from '../hooks.js'
 import { repoOf } from '../nav.js'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 export { AddForm, StoryPanel }
 
@@ -19,7 +20,7 @@ export { AddForm, StoryPanel }
 const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter', 'Escape']
 
 export default function Board({ srv, app }) {
-  const [board, setBoard] = useState(null)
+  const [board, setBoard] = useState(() => peek(srv, 'kanban'))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [kb, setKb] = useState(null)

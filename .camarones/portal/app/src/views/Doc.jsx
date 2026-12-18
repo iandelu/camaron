@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Aviso, Button, Chip, Skeleton, TrustPill } from '@camaron/ui'
 import { postJSON } from '../api.js'
-import { docsGet } from '../docsApi.js'
+import { docsGet, peekDocs } from '../docsApi.js'
 import { t as tr } from '../i18n.js'
-import { pageBanners, pageConflict, pageLede, pager } from './docpage.js'
+import { landPage, pageBanners, pageConflict, pageLede, pager } from './docpage.js'
 import Editor from './Editor.jsx'
 import Sources, { FreshIcon } from './Sources.jsx'
 import { pageFresh } from './sources.js'
@@ -29,17 +29,20 @@ export function DocView({ path, anchor, order, extra = null, banner = null, afte
   const t = core.t
   const live = core.mode() !== 'static'
   const lang = core.lang()
-  const [d, setD] = useState(null)
-  const [english, setEnglish] = useState(null)
+  const [english, setEnglish] = useState(() => (lang ? peekDocs('doc', { path }) : null))
+  const [d, setD] = useState(() => { const page = peekDocs('doc', { path, lang, track: 1 }); return page && (page.exists || !lang || english) ? page : null })
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('')          // '' | 'confirm' | 'feedback'
   const [editing, setEditing] = useState(false)
   const body = useRef(null)
+  const inEditor = useRef(false)
+  inEditor.current = editing
 
   useEffect(() => {
     docsGet('doc', { path, lang, track: 1 }).then(async (page) => {
-      setEnglish(lang && !page.exists ? await docsGet('doc', { path }) : null)
-      setD(page)
+      const en = lang && !page.exists ? await docsGet('doc', { path }) : null
+      setEnglish((cur) => landPage(cur, en, inEditor.current))
+      setD((cur) => landPage(cur, page, inEditor.current))
     }, (e) => setError(e.message))
   }, [path])
 
@@ -48,7 +51,7 @@ export function DocView({ path, anchor, order, extra = null, banner = null, afte
     body.current.innerHTML = ''
     mountDoc(body.current, d.exists ? d.raw : english?.exists ? english.raw : t('emptyPage'), path, anchor, d.exists ? d.blocks : [])
     core.setCurrent(path)
-  }, [d, editing])
+  }, [d, english, editing])
 
   if (error) return <div className="page"><Aviso tone="error" title={t('error')} detail={error} /></div>
   if (!d) return <div className="docpage"><article className="page"><Skeleton lines={6} /></article></div>

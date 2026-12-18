@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { confirmedMeanwhile, newPagePath, pageBanners, pageConflict, pageLede, pager } from './docpage.js'
+import { confirmedMeanwhile, landPage, newPagePath, pageBanners, pageConflict, pageLede, pager } from './docpage.js'
 
 const d = (over = {}) => ({ exists: true, trust: 'confirmed', fresh: 'fresh', ...over })
 
@@ -77,4 +77,12 @@ test('a refused save names who confirmed the page meanwhile, so saving over it i
   expect(confirmedMeanwhile({ confirmed: null }, { confirmed: null })).toBe(null)
   expect(confirmedMeanwhile({ confirmed: ana }, {})).toBe(null)                              // an older server says nothing
   expect(confirmedMeanwhile({}, { confirmed: { at: 'x' } })).toBe('')                        // no name: still a confirmation
+})
+
+// A page on screen is read again behind it. While it is being edited that answer is dropped: the editor saves over the
+// version it opened (its sha), and a newer sha under an old text would write over someone's change with no conflict.
+test('a page that arrives while it is being edited is left out', () => {
+  expect(landPage({ raw: 'old', sha: 'a' }, { raw: 'new', sha: 'b' }, true)).toEqual({ raw: 'old', sha: 'a' })
+  expect(landPage({ raw: 'old', sha: 'a' }, { raw: 'new', sha: 'b' }, false)).toEqual({ raw: 'new', sha: 'b' })
+  expect(landPage(null, { raw: 'new', sha: 'b' }, false)).toEqual({ raw: 'new', sha: 'b' })
 })

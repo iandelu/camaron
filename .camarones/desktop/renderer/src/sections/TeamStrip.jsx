@@ -5,6 +5,7 @@ import { Failed, JobOutput } from '../parts.jsx'
 import { stripState } from '../docs.js'
 import { ago } from '../jobs.js'
 import { t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // The team's repo (remote): bring in, upload, or both in one go (sync/pull, sync/push, sync/share); the one that fits
 // where it stands is the primary. A clash is undone and reported, never forced.
@@ -66,14 +67,21 @@ export function SyncResult({ kind, result, remote, srv }) {
 }
 
 export function Repo({ srv, jobs, onChanged }) {
-  const [s, setS] = useState(null)
-  const [url, setUrl] = useState('')
+  const [s, setS] = useState(() => peek(srv, 'sync'))
+  const [url, setUrl] = useState(s?.remote || '')
+  const remote = useRef(url)                           // the address last read: one being typed is not written over
   const [busy, setBusy] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const c = useCmd(srv, jobs)
   const load = (fetch) => srv.get(`sync${fetch ? '?fetch=1' : ''}`)
-    .then((x) => { setS(x); setUrl(x.remote || ''); setError('') }, (e) => setError(e.message))
+    .then((x) => {
+      const was = remote.current
+      remote.current = x.remote || ''
+      setUrl((cur) => (cur === was ? x.remote || '' : cur))
+      setS(x)
+      setError('')
+    }, (e) => setError(e.message))
   useEffect(() => { load(false) }, [])
   const cmd = async (name, args) => { await c.run(name, args); await load(false); onChanged?.() }
   async function sync(kind) {
@@ -152,7 +160,7 @@ export function TeamStripView({ sync, result, busy, onRun, onRetry, srv, jobs, o
 }
 
 export default function TeamStrip({ srv, jobs }) {
-  const [sync, setSync] = useState(null)
+  const [sync, setSync] = useState(() => peek(srv, 'sync'))
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState('')
   const [repoKey, setRepoKey] = useState(0)          // remounts the repo card so it re-reads after the strip's own step or retry

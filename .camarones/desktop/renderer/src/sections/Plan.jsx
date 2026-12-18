@@ -8,6 +8,7 @@ import { AgentPicker, Failed, Fold, JobOutput, Page, UnitActions } from '../part
 import Commands from './Commands.jsx'
 import { ago } from '../jobs.js'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 const Canvas = lazy(() => import('./Canvas.jsx'))           // React Flow loads only with this view
 
@@ -24,7 +25,7 @@ const VIEWS = ['board', 'phases', 'canvas']
 const TONES = ['ready', 'running', 'paused', 'awaiting', 'blocked', 'waiting', 'done']
 
 export default function Plan({ srv, jobs }) {
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => peek(srv, 'pipeline', { lang: lang() }))
   const [error, setError] = useState('')
   const [view, setView] = useState(() => { try { return localStorage.getItem('dk.planView') } catch { return null } })
   const [open, setOpen] = useState(null)
@@ -34,7 +35,12 @@ export default function Plan({ srv, jobs }) {
   const a = useAgents(srv)
   const { running } = useStore(jobs)
   const pilot = running.find((j) => j.kind.startsWith('cmd:autopilot'))
-  const load = () => srv.get('pipeline', { lang: lang() }).then((d) => { setData(d); setError('') }, (e) => setError(e.message))
+  const old = useRef(!!data)                           // on screen from the last visit: what was live then decides nothing now
+  const load = () => srv.get('pipeline', { lang: lang() }).then((d) => {
+    if (old.current) { old.current = false; setHeld(null) }
+    setData(d)
+    setError('')
+  }, (e) => setError(e.message))
   const active = runLive(data?.run, pilot)
   const windows = !!data?.units.some((u) => u.session?.live)
   const arrived = data ? arrivedLive(held, planLive(data.run, pilot, data.units)) : held

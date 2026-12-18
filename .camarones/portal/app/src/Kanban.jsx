@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getJSON, postJSON } from './api.js'
+import { getJSON, peekJSON, postJSON } from './api.js'
 import { lang, t } from './i18n.js'
 import { Skeleton, TrustPill } from '@camaron/ui'
 import Failed from './Failed.jsx'
@@ -208,7 +208,7 @@ function ForceMove({ gate, onCancel, onForce }) {
 }
 
 export default function Kanban({ arg }) {
-  const [board, setBoard] = useState(null)
+  const [board, setBoard] = useState(() => peekJSON('kanban'))
   const [error, setError] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
   const [gate, setGate] = useState(null)               // a move the start gate refused: {id, status, anchor, blocked}

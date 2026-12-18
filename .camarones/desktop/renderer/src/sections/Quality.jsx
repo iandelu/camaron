@@ -13,6 +13,7 @@ import LibrariesView from './Libs.jsx'
 import SonarView from './SonarView.jsx'
 import { SEV, sevWord } from '@camaron/ui/libs.jsx'
 import { lang, t } from '../i18n.js'
+import { peek } from '../server.js'
 
 // Quality has three views, one address each: the project's health board (#/quality), SonarQube's figures per repo
 // (#/quality/sonar) and its libraries (#/quality/libs).
@@ -34,9 +35,9 @@ export default function Quality({ srv, jobs }) {
 }
 
 function Health({ srv, jobs }) {
-  const [user, setUser] = useState('')
+  const [user, setUser] = useState(() => peek(srv, 'app/info')?.user || '')
   useEffect(() => { srv.get('app/info').then((i) => setUser(i.user), () => {}) }, [])
-  const [snap, setSnap] = useState(undefined)             // undefined: not read yet; null: never built
+  const [snap, setSnap] = useState(() => peek(srv, 'health')?.snapshot)   // undefined: not read yet; null: never built
   const [error, setError] = useState('')
   const build = useCmd(srv, jobs, { quiet: true })
   const busy = useRef(false)                              // one refresh at a time; one asked meanwhile runs after it
@@ -82,7 +83,7 @@ const now = () => Date.now() / 1000
 function Drift({ srv, jobs }) {
   const c = useCmd(srv, jobs)
   const check = useJob(srv, jobs, () => srv.post('app/doctor', {}))
-  const [rec, setRec] = useState(undefined)
+  const [rec, setRec] = useState(() => peek(srv, 'app/doctor')?.checked)
   const [repaired, setRepaired] = useState(false)
   const load = () => srv.get('app/doctor').then((d) => setRec(d.checked), () => setRec(null))
   useEffect(() => { load() }, [])
@@ -114,7 +115,7 @@ export function DriftList({ items, repaired }) {
 // The doctor, kept (lib/doctor.check): shown at once, checked again on request — and once by itself, the first time
 // there is nothing kept. What is missing comes first, each with the command that fixes it.
 function Doctor({ srv, jobs }) {
-  const [rec, setRec] = useState(undefined)         // undefined: loading; null: never checked here
+  const [rec, setRec] = useState(() => peek(srv, 'app/doctor')?.checked)         // undefined: loading; null: never checked here
   const check = useJob(srv, jobs, () => srv.post('app/doctor', {}))
   const fix = useCmd(srv, jobs)
   const load = () => srv.get('app/doctor').then((d) => { setRec(d.checked); return d.checked }, () => setRec(null))
@@ -186,7 +187,7 @@ function Evals({ srv, jobs, user }) {
   const list = useCmd(srv, jobs, { quiet: true })
   const act = useCmd(srv, jobs)
   const a = useAgents(srv)
-  const [plan, setPlan] = useState(null)
+  const [plan, setPlan] = useState(() => peek(srv, 'pipeline', { lang: lang() }))
   const [note, setNote] = useState({ ok: '', error: '' })
   const loadPlan = () => srv.get('pipeline', { lang: lang() }).then(setPlan, () => {})
   const load = () => { list.run('eval', { action: 'list', json: true }); loadPlan() }
@@ -256,7 +257,7 @@ function Ab({ srv, jobs }) {
 // The libraries row of the board: the count and the worst findings, and the way to the Libraries view, where each one
 // opens on why it is there, its advisories and an update.
 function Libs({ srv }) {
-  const [inv, setInv] = useState(null)
+  const [inv, setInv] = useState(() => peek(srv, 'inventory'))
   const [error, setError] = useState('')
   useEffect(() => { srv.get('inventory').then(setInv, (e) => setError(e.message)) }, [])
   const rows = inv?.libraries || []
