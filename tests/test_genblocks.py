@@ -297,3 +297,46 @@ def test_a_page_that_quotes_the_syntax_in_a_fence_is_not_flagged(kit, gb):
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("---\ntitle: guide\n---\n# Guide\n\n~~~\n<!-- generated:<kind> repo=<repo> -->\n~~~\n", encoding="utf-8")
     assert not [w for w in gb.check(kit.services.doc_status.collect())[1] if "guide.md" in w]
+
+
+# ---- one Scanner while the code stays as it is -----------------------------------------------------------------------
+@pytest.fixture
+def renders(gb, monkeypatch):
+    calls, real = [], gb.render
+    monkeypatch.setattr(gb, "render", lambda kind, name, *a, **k: calls.append((kind, name)) or real(kind, name, *a, **k))
+    return calls
+
+
+def test_a_second_check_draws_no_block_again(kit, gb, renders):
+    gb.write_reference()
+    gb.refresh()
+    renders.clear()
+    rows = kit.services.doc_status.collect()
+    first = gb.check(rows)
+    assert renders and len(renders) == len(set(renders))
+    n = len(renders)
+    assert gb.check(rows) == first and len(renders) == n
+
+
+def test_the_code_the_workspace_or_a_failure_starts_a_new_scanner(kit, gb, monkeypatch):
+    scan = gb.scanner()
+    assert gb.scanner() is scan
+    (kit.ws / "api" / "src" / "New.java").write_text("class New {}\n", encoding="utf-8")
+    after = gb.scanner()
+    assert after is not scan and gb.scanner() is after
+    ws = kit.services.workspace.workspace()
+    ws["repos"][0]["stack"] = "COBOL"
+    kit.services.workspace.save_workspace(ws)
+    changed = gb.scanner()
+    assert changed is not after
+    changed.failed.add(("context", "_system", None))         # a drawing that failed is tried again, never kept
+    assert gb.scanner() is not changed
+
+
+def test_requests_at_once_draw_a_block_once(kit, gb, renders):
+    import threading
+    scan = gb.scanner()
+    threads = [threading.Thread(target=scan.get, args=("env", "api")) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert renders == [("env", "api")]

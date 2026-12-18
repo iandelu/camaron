@@ -5,7 +5,7 @@ renders LikeC4 files + a terminal tree, and lets the user accept it as the AI-dr
 """
 from __future__ import annotations
 
-import json, os, re, shutil
+import copy, json, os, re, shutil, threading
 from pathlib import Path
 
 from .common import DOCS, CACHE, run, which, repo_dir
@@ -13,7 +13,8 @@ from .adapters.stores import workspace
 from .domain import architecture
 
 SKIP_DIRS = {".git", "node_modules", "target", "build", "dist", ".gradle", ".idea", ".venv", "venv", "__pycache__",
-             "graphify-out", "openwiki", ".dart_tool", ".next", "coverage", ".claude", ".codex", ".agents", "vendor"}
+             "graphify-out", "openwiki", ".dart_tool", ".next", ".angular", ".nx", "coverage", ".claude", ".codex", ".agents",
+             "vendor"}
 EXTS = {".java", ".kt", ".kts", ".ts", ".tsx", ".js", ".mjs", ".py", ".go", ".dart", ".cs", ".rb", ".php",
         ".yml", ".yaml", ".properties", ".json", ".env", ".xml", ".gradle", ".toml", ".conf", ".tf"}
 MAX_FILES, MAX_BYTES = 4000, 300_000
@@ -201,10 +202,64 @@ def _split(blob: str, prefix: str, paths) -> tuple[str, str]:
     return "".join(keep), "".join(moved)
 
 
+_SCAN_LOCK = threading.Lock()
+_kept: tuple[tuple, dict] | None = None            # (what the scan read, as scan_key saw it; the model it gave)
+
+
+def signature(repo: Path) -> tuple:
+    """Every file of a repo a static scan could read, with its modification time and size: equal while nothing a scan
+    reads changed. It opens no file, so it costs a hundredth of a scan. Logs stay out: a service running from its
+    folder writes them all the time."""
+    found = []
+    for root, dirs, names in os.walk(repo):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for path in (os.path.join(root, n) for n in names if not n.endswith(".log")):
+            try:
+                s = os.stat(path)
+            except OSError:                            # gone meanwhile or a broken link: the scans skip it too
+                continue
+            found.append((path, s.st_mtime_ns, s.st_size))
+    return tuple(sorted(found))
+
+
+def scan_key(ws: dict) -> tuple:
+    """What a scan of the project's repos depends on: equal while its answer would be the same."""
+    repos = [(r, repo_dir(r["name"])) for r in ws["repos"]]
+    return ws["project"]["name"], tuple((r["name"], str(r.get("kind")), str(r.get("stack") or ""), signature(d))
+                                        for r, d in repos if d.is_dir())
+
+
 def scan() -> dict:
     """Returns {repos: {name: {...}}, dbs: {key: {...}}, brokers: set, idps: set, edges: [...], sources: set}; sources
-    are the `repo:path` files the stack and the relations were read from, for the first-look page's x-sources."""
-    ws = workspace.workspace()
+    are the `repo:path` files the stack and the relations were read from, for the first-look page's x-sources.
+    The repos are read again only once something the scan reads changed: a check asks for it about eight times and the
+    project's server on every visit to a view that shows it. One scan at a time; each caller gets its own copy."""
+    global _kept
+    with _SCAN_LOCK:
+        ws = workspace.workspace()
+        key = scan_key(ws)
+        if _kept is None or _kept[0] != key:
+            _kept = None
+            _kept = key, _scan(ws)
+        return copy.deepcopy(_kept[1])
+
+
+def _names_host(blob: str, low: str, other: str) -> int:
+    """Where a repo's files name `other` as a host (`https://other`, `other:8080`) or a service setting (`other-url`),
+    or -1. The name is looked for first and the pattern tried only there: a pattern that opens with alternatives is
+    tried at every character, for every pair of repos (17 repos: 29 s of a 31 s scan)."""
+    name = re.escape(other)
+    for text, pat in ((blob, rf"(?:(?<=//)|\b){name}(?=[:/.\"'\s]|$)"),
+                      (low, rf"{name}[.-]?(?:url|host|base-?url|endpoint|uri)")):
+        rx, at = re.compile(pat), text.find(other)
+        while at >= 0:
+            if rx.match(text, at):
+                return at
+            at = text.find(other, at + 1)
+    return -1
+
+
+def _scan(ws: dict) -> dict:
     names = [r["name"] for r in ws["repos"] if repo_dir(r["name"]).is_dir()]
     kinds = {r["name"]: r.get("kind", "service") for r in ws["repos"]}
     fixed = {r["name"]: r["stack"] for r in ws["repos"] if r.get("stack")}    # stack confirmed by a human or an agent
@@ -296,11 +351,10 @@ def scan() -> dict:
         for other in names:
             if other == n:
                 continue
-            hit = re.search(rf"(https?://|//|\b){re.escape(other)}(?=[:/.\"'\s]|$)", blob) or \
-                re.search(rf"{re.escape(other)}[.-]?(url|host|base-?url|endpoint|uri)", low)
-            if hit:
+            at = _names_host(blob, low, other)
+            if at >= 0:
                 model["edges"].append((n, other, "sync", "calls (HTTP)"))
-                model["edge_evidence"][(n, other, "calls (HTTP)")] = cite(hit.start())
+                model["edge_evidence"][(n, other, "calls (HTTP)")] = cite(at)
     functions = [n for n, r in model["repos"].items() if r.get("repo")]
     for n in names:                                       # apps calling Cloud Functions (httpsCallable, cloud_functions)
         low = blobs[n].lower()

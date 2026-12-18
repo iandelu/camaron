@@ -227,3 +227,17 @@ def test_the_portal_serves_each_repos_model_and_writes_the_pages(kit, repos):
     r = serve.schemas_write()
     assert r["written"] == ["docs/data/api.md", "docs/data/web.md"]
     assert next(x for x in serve.api_schemas()["repos"] if x["repo"] == "api")["page"] == "data/api.md"
+
+
+def test_the_schemas_are_read_again_only_once_the_code_changes(repos, kit, monkeypatch):
+    """The portal's Data view asks on every visit: on 17 repos each scan took 3 to 5 seconds."""
+    schemas = repos
+    calls, real = [], schemas.scan_repo
+    monkeypatch.setattr(schemas, "scan_repo", lambda name, repo: calls.append(name) or real(name, repo))
+    first = schemas.scan()
+    n = len(calls)
+    assert n and schemas.scan() == first and len(calls) == n
+    schemas.scan()["api"]["stores"].clear()                     # each caller gets its own
+    assert schemas.scan() == first
+    (kit.ws / "api" / "V99__more.sql").write_text("CREATE TABLE extra (id INT PRIMARY KEY);\n", encoding="utf-8")
+    assert "extra" in {e["name"] for s in schemas.scan()["api"]["stores"] for e in s["entities"]}

@@ -87,6 +87,15 @@ def _build_facts(memo: dict | None) -> dict:
             "dependencies": len(inv.get("libraries") or []), "sources": sorted(sources)}
 
 
+def inventory_version() -> tuple[int, int] | None:
+    """The last inventory's time and size: the one thing the facts read that is not in a repo or workspace.yaml."""
+    try:
+        st = inventory.DATA.stat()
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 def facts(memo: dict | None = None) -> dict:
     """{"project", "repos": {name: {kind, stack, endpoints, tables, engines, publishes, consumes, calls, states, env,
     commands}}, "dependencies", "sources"} for the repos on this machine, in workspace order. `stack` honours a fixed

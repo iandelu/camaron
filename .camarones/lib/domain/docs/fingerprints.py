@@ -18,3 +18,9 @@ def norm(lines: list[str]) -> list[str]:
 
 def digest(lines: list[str]) -> str:
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16]
+
+
+def moved(lines: list[str], h: str, n: int | None) -> bool:
+    """The block of `n` meaningful lines with hash `h` still stands somewhere in the file (lines were added above it)."""
+    text = norm(lines)
+    return bool(n) and any(digest(text[i:i + n]) == h for i in range(0, len(text) - n + 1))

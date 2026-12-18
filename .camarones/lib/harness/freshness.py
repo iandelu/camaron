@@ -21,19 +21,21 @@ from pathlib import Path, PurePosixPath
 from .. import adr_doc, c4edit
 from ..common import CAM_DIR, CTX, ROOT, WORK, load_json, repo_dir, save_json
 from .locks import FileLock, LockBusy
+from ..core.file_memo import FileMemo
 from ..domain.c4 import anchors, evidence, verdict
 from ..domain.c4.evidence import relation_key  # noqa: F401  (callers name it freshness.relation_key)
 from ..domain.docs import cascade, frontmatter, logical_paths
-from ..domain.docs.fingerprints import digest as _hash, norm as _norm
+from ..domain.docs.fingerprints import digest as _hash, moved, norm as _norm
 from ..app import services
 
 FILE = WORK / "fresh.json"
 LOCK = CTX.state_root / ".camarones" / ".cache" / "locks" / "fresh.lock"
 OUT_OF_DATE = cascade.OUT_OF_DATE
 META_BLOCK = re.compile(rf"\bmetadata\s*\{{(?:{c4edit.STR}|[^{{}}'\"])*\}}")
+_CHECKED = FileMemo()                            # the server judges every page on each request: code is read once
 FINGERPRINTED = ("lines", "symbol")             # the other anchors are checked for existence only (spec §5.3)
 SKIP_DIRS = frozenset({".git", "node_modules", "target", "build", "dist", ".gradle", ".idea", ".venv", "venv",
-                       "__pycache__", ".next", "coverage", "vendor"})     # quickarch.SKIP_DIRS' build and tool folders
+                       "__pycache__", ".next", ".angular", ".nx", "coverage", "vendor"})     # as quickarch.SKIP_DIRS
 
 
 def _now() -> str:
@@ -192,27 +194,29 @@ def check_source(ref: str, stamp: dict | None, read=None, model=None) -> str:
     """fresh | changed | missing, for one source against its fingerprint; no stamp, or one without a hash: missing."""
     if not isinstance(stamp, dict) or "h" not in stamp:
         return "missing"
+    if read is not None or kind(ref) == "c4":
+        return _compare(ref, stamp, read, model)
+    asked = (str(ref), stamp["h"], stamp.get("n"), stamp.get("k"))
+    return _CHECKED.get(_file(*parse(ref)[:2]), asked, lambda: _compare(ref, stamp))
+
+
+def _compare(ref: str, stamp: dict, read=None, model=None) -> str:
     k = kind(ref)
     if k in ("symbol", "c4") and stamp.get("k"):
         now = fingerprint(ref, read, model)
         return "missing" if now is None else "fresh" if now["h"] == stamp["h"] else "changed"
     repo, path, span = parse(ref)
-    if k == "symbol":                               # stamped before L2: the whole file was fingerprinted
-        lines = (read or _lines)(repo, path)
-        return "missing" if lines is None else "fresh" if _hash(_norm(lines)) == stamp["h"] else "changed"
     lines = (read or _lines)(repo, path)
     if lines is None:
         return "missing"
+    if k == "symbol":                               # stamped before L2: the whole file was fingerprinted
+        return "fresh" if _hash(_norm(lines)) == stamp["h"] else "changed"
     now = fingerprint(ref, read)
     if now and now["h"] == stamp["h"]:
         return "fresh"
-    if span:                                    # the same code moved inside the file (lines added above it)
-        norm, n = _norm(lines), stamp.get("n")
-        if n and any(_hash(norm[i:i + n]) == stamp["h"] for i in range(0, len(norm) - n + 1)):
-            return "fresh"
-        if span[1] > len(lines):
-            return "missing"
-    return "changed"
+    if span and moved(lines, stamp["h"], stamp.get("n")):
+        return "fresh"
+    return "missing" if span and span[1] > len(lines) else "changed"
 
 
 def _pages() -> dict:

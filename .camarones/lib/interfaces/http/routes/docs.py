@@ -50,7 +50,9 @@ def api_ask(question: str) -> dict:
 
 
 BLOCKS_TTL = 30.0                                   # seconds: code changes show up in the badges within this long
+BLOCKS_WAIT = 1.0                                   # seconds a page waits for its badges: then it opens without them
 _blocks_cache: dict[tuple, tuple[float, list[dict]]] = {}
+_blocks_running: dict[tuple, dict] = {}             # page version -> its scan: {got, done}
 _blocks_lock = threading.Lock()                     # the server is threaded: one prune at a time
 
 
@@ -59,12 +61,13 @@ def _compute_blocks(text: str) -> list[dict]:
     `check` and `blocks` always agree."""
     from lib import genblocks
     return [{"kind": m["kind"], "repo": m["repo"], "id": m["id"], "state": state}
-            for m, state, _ in genblocks.states(text, genblocks.Scanner())]
+            for m, state, _ in genblocks.states(text, genblocks.scanner())]
 
 
 def _blocks(f: Path, text: str) -> list[dict]:
     """The generated blocks of a page and where each stands (the portal's badges). A badge is a bonus: it never stops
-    a page from opening (on any failure the markers decide), and a scan is reused for a few seconds per page version."""
+    a page from opening (on any failure the markers decide) nor holds it (the first scan of a big project takes half a
+    minute: it goes on, and the next read has it), and a scan is reused for a few seconds per page version."""
     if "<!-- generated:" not in text:
         return []
     try:
@@ -72,9 +75,30 @@ def _blocks(f: Path, text: str) -> list[dict]:
         hit = _blocks_cache.get(key)
         if hit and time.monotonic() - hit[0] < BLOCKS_TTL:
             return hit[1]
-        got = _compute_blocks(text)
     except Exception:
         return []
+    with _blocks_lock:
+        job = _blocks_running.get(key)
+        if job is None:
+            job = _blocks_running[key] = {"got": [], "done": threading.Event()}
+            threading.Thread(target=_scan_blocks, args=(key, text, job), daemon=True, name="block badges").start()
+    job["done"].wait(BLOCKS_WAIT)
+    return job["got"]
+
+
+def _scan_blocks(key: tuple, text: str, job: dict) -> None:
+    try:
+        job["got"] = _compute_blocks(text)
+        _keep_blocks(key, job["got"])
+    except Exception:
+        pass                                        # no badges: the markers decide
+    finally:
+        with _blocks_lock:
+            _blocks_running.pop(key, None)
+        job["done"].set()
+
+
+def _keep_blocks(key: tuple, got: list[dict]) -> None:
     try:
         with _blocks_lock:
             now = time.monotonic()
@@ -84,7 +108,6 @@ def _blocks(f: Path, text: str) -> list[dict]:
             _blocks_cache[key] = (now, got)
     except Exception:
         pass                                        # a cache that could not be tidied still serves this page
-    return got
 
 
 def api_doc(q: dict) -> dict:

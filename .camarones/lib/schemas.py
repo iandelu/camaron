@@ -7,7 +7,9 @@ Each repo gets docs/data/<repo>.md, an AI draft for the `data` unit to complete,
 generated block (`<!-- generated:schema repo=<repo> -->`, refreshed by genblocks like the reference pages)."""
 from __future__ import annotations
 
+import copy
 import re
+import threading
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -508,8 +510,18 @@ def _engines(repo: str, kind: str) -> list[str]:
     return sorted({d["label"] for d in dbs.values() if repo in d["users"]} - {"MongoDB", "Firestore", "Redis"})
 
 
+_LOCK = threading.Lock()
+_kept: tuple[tuple, dict[str, dict]] | None = None
+
+
 def scan() -> dict[str, dict]:
-    return {r: scan_repo(r, repo_dir(r)) for r in workspace.repo_names() if repo_dir(r).is_dir()}
+    """Every repo's schemas, read again only once the code changes: the portal's Data view asks on each visit."""
+    global _kept
+    with _LOCK:
+        key = quickarch.scan_key(workspace.workspace())
+        if _kept is None or _kept[0] != key:
+            _kept = key, {r: scan_repo(r, repo_dir(r)) for r in workspace.repo_names() if repo_dir(r).is_dir()}
+        return copy.deepcopy(_kept[1])
 
 
 # ---------- rendering: the generated block and the page ----------
